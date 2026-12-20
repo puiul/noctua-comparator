@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Noctua comparator v0.21</title>
+<title>Noctua comparator v0.22</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>html,html[data-theme=light]{
   --bg:#f6f1ea; --panel:#fffdf9; --ink:#2b211b; --val:#1d1611; --muted:#6f5f52; --line:#e3d8cb;
@@ -135,7 +135,8 @@ tr.grp td.rh{z-index:5}
 .rhlab{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .rhlab:hover{text-decoration:underline}
 .rhunit{color:var(--muted);font-size:11px}
-.rhx{opacity:0;cursor:pointer;color:var(--muted);font-size:12px;padding:0 3px}
+.rhwrap{position:relative}
+.rhx{opacity:0;cursor:pointer;color:var(--muted);font-size:12px;padding:0 4px;position:absolute;right:-4px;top:50%;transform:translateY(-50%);background:var(--rhbg);border-radius:3px}
 td.rh:hover .rhx{opacity:1}
 .sortmark{color:var(--accent);font-size:11px}
 .resizer{position:absolute;right:-3px;top:0;width:7px;height:100%;cursor:col-resize;z-index:10}
@@ -243,7 +244,7 @@ const DEFS = {
   {k:"weight",l:"Weight",g:"Physical",q:"mass"},
   {k:"afW",l:"Airflow per watt",g:"Derived",q:"airflow",sfx:"/W",b:"hi",derived:true},
   {k:"prW",l:"Pressure per watt",g:"Derived",q:"pressure",sfx:"/W",b:"hi",derived:true},
-  {k:"afArea",l:"Airflow per frame area",g:"Derived",q:"airflow",sfx:"/dm²",b:"hi",derived:true},
+  {k:"afArea",l:"Airflow per area",g:"Derived",q:"airflow",sfx:"/dm²",b:"hi",derived:true},
   {k:"status",l:"Status",g:"Data",t:"text"},
   {k:"src",l:"Data source",g:"Data",t:"text"},
   {k:"verified",l:"Last verified",g:"Data",t:"text"},
@@ -366,7 +367,7 @@ function derive(){
 const DEFAULT = {
   tab:"fans",
   units:{airflow:"m³/h",pressure:"mmH₂O",length:"mm",mass:"g",speed:"rpm",power:"W",current:"A",time:"d",noise:"dB(A)"},
-  layoutV:5, theme:"auto", pics:true, picH:108, imgs:{fans:{},coolers:{}}, roww:230, colw:135, showFilters:true, best:true, deltas:true,
+  layoutV:6, theme:"auto", pics:true, picH:108, imgs:{fans:{},coolers:{}}, roww:200, colw:135, showFilters:true, best:true, deltas:true,
   fans:{pinned:[],ref:null,removed:[],hiddenRows:["current","afArea"],chips:{},ranges:{},q:"",sort:null},
   coolers:{pinned:[],ref:null,removed:[],hiddenRows:["weight"],chips:{status:["Current"]},ranges:{},q:"",sort:{k:"nspr",dir:-1}},
   edits:{fans:{},coolers:{}}
@@ -378,7 +379,7 @@ try{ S = Object.assign(structuredClone(DEFAULT), SAVED); }catch(e){ S = structur
 for(const c of ["fans","coolers"]) S[c] = Object.assign(structuredClone(DEFAULT[c]), S[c]||{});
 /* compact defaults (v0.18): judged on what was SAVED, not on the merged state, which always carries DEFAULT.layoutV */
 if((SAVED.layoutV||1)<4){ S.colw=135; S.picH=108; }
-if((SAVED.layoutV||1)<5){ S.roww=230; S.layoutV=5; }
+if((SAVED.layoutV||1)<6){ S.roww=200; S.layoutV=6; }
 S.units = Object.assign({}, DEFAULT.units, S.units||{});
 S.edits = Object.assign({fans:{},coolers:{}}, S.edits||{});
 S.imgs = Object.assign({fans:{},coolers:{}}, S.imgs||{});
@@ -573,7 +574,7 @@ function renderTable(){
   const defs = DEFS[cat].filter(d=>!st.hiddenRows.includes(d.k));
   const ref = st.ref ? DATA[cat].find(p=>p.id===st.ref && !st.removed.includes(p.id)) : null;
   const pinLeft = i => `left:calc(var(--roww) + ${i} * var(--colw))`;
-  let h = `<table><thead><tr><th class="rh" style="position:sticky">Attribute <span class="rhunit">(click to sort · ↑/↓ = higher/lower is better · double-click a cell to edit)</span><div class="resizer" id="rz"></div></th>`;
+  let h = `<table><thead><tr><th class="rh" style="position:sticky"><span title="Click a row name to sort by it. ↑ / ↓ after a unit = higher / lower is better. Double-click a cell to edit its value.">Attribute <span class="rhunit">(click: sort · dbl-click: edit)</span></span><div class="resizer" id="rz"></div></th>`;
   cols.forEach((p,i)=>{
     const isPin = i<pinned.length, isRef = ref && p.id===ref.id;
     const src = String(eff(p,"src")||""), mem = src==="memory";
