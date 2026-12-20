@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Noctua comparator v0.13</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,html[data-theme=light]{
+  --bg:#f6f1ea; --panel:#fffdf9; --ink:#2b211b; --val:#1d1611; --muted:#6f5f52; --line:#e3d8cb;
+  --hdr:#6b4430; --hdrink:#ffffff; --brown:#6b4430; --beige:#d9c3a5; --accent:#8a5a3c; --good:#1a6b3a; --bad:#a83226;
+  --best:#cfe8c7; --bestbar:#2f8a4c; --refbg:#fff1d6; --refring:#c98a3a; --refbest:#dfe8bf; --pinbg:#faf4ec;
+  --rhbg:#f3ebe0; --thbg:#efe4d6; --thpin:#e8d9c4; --grpbg:#e6d7c4; --grpink:#6b4430;
+  --ctl:#ffffff; --na:#9a8e84; --onacc:#ffffff;
+  --bver:#d8ecd9; --bverk:#1d5b31; --bmem:#f2e3c9; --bmemk:#6e4b12; --bdis:#e8e8e8; --bdisk:#555; --bfil:#f6d6d2; --bfilk:#8a2a20;
+  --shadow:rgba(0,0,0,.12); --notbg:#f9dcd7; --notink:#9b2a1e; color-scheme:light;
+}
+html[data-theme=dark]{
+  --bg:#15110e; --panel:#1f1914; --ink:#ece3d8; --val:#fbf6ef; --muted:#a89a8c; --line:#3a3029;
+  --hdr:#2e1f15; --hdrink:#f3e7d8; --brown:#c98f63; --beige:#d9c3a5; --accent:#d9a173; --good:#6fd894; --bad:#ff8a7a;
+  --best:#24572f; --bestbar:#6fd894; --refbg:#3a2d16; --refring:#e0a75a; --refbest:#3d5226; --pinbg:#271f19;
+  --rhbg:#2a221b; --thbg:#30271f; --thpin:#3a2f24; --grpbg:#382b20; --grpink:#e3b68f;
+  --ctl:#2a221b; --na:#857870; --onacc:#1a120c;
+  --bver:#1f4a2b; --bverk:#a9e7bd; --bmem:#4a3714; --bmemk:#f2d39b; --bdis:#3a3a3a; --bdisk:#ccc; --bfil:#5a231d; --bfilk:#ffc2b8;
+  --shadow:rgba(0,0,0,.5); --notbg:#4d1f1a; --notink:#ffb3a8; color-scheme:dark;
+}
+:root{--roww:250px; --colw:150px; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:13px;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:16px;padding:10px 16px;background:var(--hdr);color:var(--hdrink);position:sticky;top:0;z-index:50}
+.hdate{font-size:11px;font-weight:400;opacity:.8;margin-left:8px;letter-spacing:0}
+header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.3px}
+.tabs{display:flex;gap:4px}
+.tab{background:transparent;border:1px solid rgba(255,255,255,.35);color:var(--hdrink);padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px}
+.tab.on{background:var(--beige);color:#4a2e1f;border-color:var(--beige);font-weight:600}
+.units{display:flex;gap:10px;margin-left:auto;flex-wrap:wrap;align-items:center}
+.units label{font-size:11px;opacity:.85;display:flex;gap:4px;align-items:center}
+.units select{font-size:12px;padding:2px 4px;border-radius:4px;border:none}
+main{display:grid;grid-template-columns:270px 1fr;gap:12px;padding:12px 16px}
+main.nofilters{grid-template-columns:1fr}
+main>section{min-width:0}
+main.nofilters aside{display:none}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;align-self:start;position:sticky;top:58px;max-height:calc(100vh - 70px);overflow:auto}
+aside h3{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:14px 0 6px}
+aside h3:first-child{margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{border:1px solid var(--line);background:var(--ctl);color:var(--ink);border-radius:12px;padding:2px 9px;cursor:pointer;font-size:12px;user-select:none}
+.chip.not{background:var(--notbg);color:var(--notink);border-color:var(--notink);text-decoration:line-through;text-decoration-thickness:1px}
+.notbtn.on{background:var(--notbg);color:var(--notink);border-color:var(--notink);font-weight:700}
+.ib{font-size:10.5px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted);margin-left:8px;display:inline-flex;gap:3px;align-items:center;cursor:pointer;white-space:nowrap}
+.range .ib{margin-left:auto}
+.ib input{margin:0;width:12px;height:12px}
+.ib.none{opacity:.45;cursor:default}
+.btn.hot{background:var(--brown);color:var(--onacc);border-color:var(--brown);font-weight:600}
+tr.picrow td.pic{cursor:zoom-in;padding:6px;vertical-align:middle}
+.tile{height:var(--pich);background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.tile img{max-width:100%;max-height:100%;object-fit:contain;display:block;transition:transform .15s}
+td.pic:hover .tile img{transform:scale(1.05)}
+.nopic{display:none;font-size:11px;color:#7a6a5d;text-align:center;line-height:1.4}
+.tile.empty,.tile.broken{background:var(--pinbg);border:1px dashed var(--line);cursor:pointer}
+.tile.empty .nopic,.tile.broken .nopic{display:block;color:var(--muted)}
+.tile.broken img{display:none}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;display:none;align-items:center;justify-content:center}
+#modal.open{display:flex}
+#mbody{background:var(--panel);color:var(--ink);border-radius:10px;width:min(1200px,92vw);max-height:94vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mhead,.mfoot{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px}
+.mhead{border-bottom:1px solid var(--line);font-size:15px}
+.mfoot{border-top:1px solid var(--line);justify-content:flex-start}
+.mfoot input[type=url]{padding:4px 8px;border:1px solid var(--line);border-radius:5px;background:var(--ctl);color:var(--ink)}
+.mbtns{display:flex;gap:6px}
+.mbtns a.btn{text-decoration:none}
+.mimg{position:relative;background:#fff;display:flex;align-items:center;justify-content:center;height:min(75vh,800px)}
+.mimg img{max-width:100%;max-height:100%;object-fit:contain}
+.nopic.big{display:block;font-size:16px;color:#7a6a5d}
+.mnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:none;border-radius:8px;background:rgba(40,28,20,.55);color:#fff;font-size:34px;cursor:pointer}
+.mnav:hover{background:rgba(40,28,20,.8)} .mnav.l{left:10px} .mnav.r{right:10px}
+.hint{font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:6px}
+.chip.on{background:var(--brown);color:var(--onacc);border-color:var(--brown)}
+.range{display:grid;grid-template-columns:1fr 1fr 44px;margin-bottom:6px!important;gap:4px;align-items:center;margin:3px 0}
+.range>span{font-size:12px;grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.range input{width:100%;font-size:12px;padding:2px 4px;border:1px solid var(--line);border-radius:4px;background:var(--ctl);color:var(--ink)}
+input[type=search]{width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:var(--ctl);color:var(--ink)}
+.btn{border:1px solid var(--line);background:var(--ctl);border-radius:5px;padding:4px 10px;cursor:pointer;font-size:12px;color:var(--ink)}
+.btn:hover{border-color:var(--accent)}
+.btn.small{padding:1px 6px;font-size:11px}
+.rowlist label{display:flex;gap:6px;font-size:12px;padding:1px 0;cursor:pointer}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.toolbar .sep{width:1px;height:20px;background:var(--line)}
+.toolbar label{font-size:12px;display:flex;gap:5px;align-items:center}
+.count{color:var(--muted);font-size:12px}
+details.removed{position:relative}
+details.removed summary{list-style:none;cursor:pointer}
+details.removed .menu{position:absolute;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px;min-width:240px;max-height:360px;overflow:auto;box-shadow:0 6px 18px var(--shadow)}
+details.removed .menu div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:2px 4px}
+.wrap{overflow:auto;max-height:calc(100vh - 120px);border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed}
+th,td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:5px 8px;width:var(--colw);min-width:var(--colw);max-width:var(--colw);vertical-align:top;background:var(--panel)}
+td{text-align:right;font-variant-numeric:tabular-nums}
+td .v{font-weight:700;font-size:14px;color:var(--val)}
+td.txt .v,td.txt{font-weight:600;font-size:13px;color:var(--val)}
+td.txt{text-align:right;white-space:normal;word-break:break-word}
+tbody td:not(.rh){padding-right:calc(var(--colw) * 0.18)}
+
+th.rh,td.rh{position:sticky;left:0;z-index:5;width:var(--roww);min-width:var(--roww);max-width:var(--roww);text-align:left;background:var(--rhbg);font-weight:500;color:var(--ink)}
+thead th{position:sticky;top:0;z-index:6;background:var(--thbg);text-align:left;color:var(--ink)}
+thead th.rh{z-index:9}
+th.pin,td.pin{position:sticky;z-index:4;background:var(--pinbg)}
+thead th.pin{z-index:8;background:var(--thpin)}
+td.ref,th.ref{box-shadow:inset 0 0 0 2px var(--refring)}
+td.ref{background:var(--refbg)}
+td.best{background:var(--best);box-shadow:inset 4px 0 0 var(--bestbar)}
+td.best .v{font-size:15px}
+td.ref.best{background:var(--refbest);box-shadow:inset 0 0 0 2px var(--refring),inset 6px 0 0 var(--bestbar)}
+td.na{color:var(--na);text-align:right}
+td.edited .v{text-decoration:underline dotted var(--accent)}
+tr.grp td{background:var(--grpbg);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--grpink);position:sticky;left:0}
+tr.grp td.rh{z-index:5}
+.pname{font-weight:600;font-size:12.5px;line-height:1.25;word-break:break-word}
+.pname a{color:var(--ink);text-decoration:none}
+.pname a:hover{text-decoration:underline}
+.pmeta{font-size:10.5px;color:var(--muted);margin:2px 0 4px}
+.pbtns{display:flex;gap:3px;flex-wrap:wrap}
+.pbtns .btn.on{background:var(--brown);color:var(--onacc);border-color:var(--brown)}
+.badge{display:inline-block;font-size:9.5px;padding:0 5px;border-radius:8px;margin-left:3px;vertical-align:1px}
+.b-ver{background:var(--bver);color:var(--bverk)}
+.b-mem{background:var(--bmem);color:var(--bmemk)}
+.b-disc{background:var(--bdis);color:var(--bdisk)}
+.b-filt{background:var(--bfil);color:var(--bfilk)}
+.delta{display:block;font-size:10.5px;font-weight:500}
+.delta.up{color:var(--good)} .delta.dn{color:var(--bad)} .delta.eq{color:var(--muted)}
+.rhwrap{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}
+.rhlab{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.rhlab:hover{text-decoration:underline}
+.rhunit{color:var(--muted);font-size:11px}
+.rhx{opacity:0;cursor:pointer;color:var(--muted);font-size:12px;padding:0 3px}
+td.rh:hover .rhx{opacity:1}
+.sortmark{color:var(--accent);font-size:11px}
+.resizer{position:absolute;right:-3px;top:0;width:7px;height:100%;cursor:col-resize;z-index:10}
+.resizer:hover,.resizer.drag{background:rgba(138,90,60,.35)}
+.note{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.45}
+.legend{font-size:11px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:3px}
+td input.edit{width:100%;font-size:12px;text-align:right;background:var(--ctl);color:var(--ink);border:1px solid var(--accent)}
+a{color:var(--accent)}
+.pname a{color:var(--ink)}
+.units select{background:var(--ctl);color:var(--ink)}
+.themebtn{background:transparent;border:1px solid rgba(255,255,255,.4);color:var(--hdrink);border-radius:5px;padding:3px 9px;cursor:pointer;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Noctua comparator <span class="hdate" id="hdate"></span></h1>
+  <div class="tabs" id="tabs"></div>
+  <div class="units" id="units"></div>
+</header>
+<div id="modal"><div id="mbody"></div></div>
+<main id="main">
+  <aside id="filters"></aside>
+  <section>
+    <div class="toolbar" id="toolbar"></div>
+    <div class="wrap" id="wrap"></div>
+    <div class="note" id="foot"></div>
+  </section>
+</main>
+<script>
+"use strict";
+/* ---------- Units: every quantity is stored in a base unit; factor converts base -> display ---------- */
+const QTY = {
+  airflow:  {label:"Airflow",  base:"m³/h", units:{"m³/h":1,"CFM":1/1.6990108,"L/s":1/3.6,"m³/min":1/60,"m³/s":1/3600}},
+  pressure: {label:"Pressure", base:"mmH₂O", units:{"mmH₂O":1,"Pa":9.80665,"mbar":0.0980665,"inH₂O":1/25.4}},
+  length:   {label:"Length",   base:"mm", units:{"mm":1,"cm":0.1,"m":0.001,"in":1/25.4}},
+  mass:     {label:"Mass",     base:"g", units:{"g":1,"kg":0.001,"oz":1/28.349523125,"lb":1/453.59237}},
+  speed:    {label:"Rot. speed",base:"rpm", units:{"rpm":1,"Hz (rev/s)":1/60,"rad/s":2*Math.PI/60}},
+  power:    {label:"Power",    base:"W", units:{"W":1,"mW":1000}},
+  current:  {label:"Current",  base:"A", units:{"A":1,"mA":1000}},
+  time:     {label:"Lifetime", base:"h", units:{"h":1,"d":1/24,"y (365.25 d)":1/8766}},
+  noise:    {label:"Noise", base:"dB(A)", list:["dB(A)","≈ sone"],
+             to:{"dB(A)":v=>v, "≈ sone":v=>Math.pow(2,(v-40)/10)}, from:{"dB(A)":x=>x, "≈ sone":x=>40+10*Math.log2(x)}},
+};
+
+/* ---------- Attribute definitions ----------
+ k key, l label, g group, q quantity (convertible), u fixed unit, b better: hi|lo, t: num|text|tags|link, sfx unit suffix (e.g. "/W") */
+const DEFS = {
+ fans: [
+  {k:"line",l:"Series",g:"General",t:"text"},
+  {k:"size",l:"Frame size",g:"General",q:"length"},
+  {k:"thick",l:"Thickness",g:"General",q:"length"},
+  {k:"frame",l:"Frame shape",g:"General",t:"text"},
+  {k:"mount",l:"Mounting hole spacing",g:"General",q:"length"},
+  {k:"bearing",l:"Bearing",g:"General",t:"text"},
+  {k:"conn",l:"Connector",g:"General",t:"text"},
+  {k:"rpmMax",l:"Max speed",g:"Performance",q:"speed",b:"hi"},
+  {k:"rpmMin",l:"Speed at 20% PWM",g:"Performance",q:"speed",b:"lo"},
+  {k:"airflow",l:"Max airflow",g:"Performance",q:"airflow",b:"hi"},
+  {k:"pressure",l:"Max static pressure",g:"Performance",q:"pressure",b:"hi"},
+  {k:"noise",l:"Max noise",g:"Performance",q:"noise",b:"lo"},
+  {k:"power",l:"Max input power",g:"Electrical",q:"power",b:"lo"},
+  {k:"current",l:"Max input current",g:"Electrical",q:"current",b:"lo"},
+  {k:"mttf",l:"MTTF",g:"Electrical",q:"time",b:"hi"},
+  {k:"weight",l:"Weight",g:"Physical",q:"mass"},
+  {k:"afW",l:"Airflow per watt",g:"Derived",q:"airflow",sfx:"/W",b:"hi",derived:true},
+  {k:"prW",l:"Pressure per watt",g:"Derived",q:"pressure",sfx:"/W",b:"hi",derived:true},
+  {k:"afArea",l:"Airflow per frame area",g:"Derived",q:"airflow",sfx:"/dm²",b:"hi",derived:true},
+  {k:"status",l:"Status",g:"Data",t:"text"},
+  {k:"src",l:"Data source",g:"Data",t:"text"},
+  {k:"verified",l:"Last verified",g:"Data",t:"text"},
+  {k:"url",l:"Product page",g:"Data",t:"link"},
+ ],
+ coolers: [
+  {k:"type",l:"Type",g:"General",t:"text"},
+  {k:"nspr",l:"NSPR (Noctua rating)",g:"General",u:"pts",b:"hi"},
+  {k:"sockets",l:"Sockets",g:"General",t:"tags"},
+  {k:"variants",l:"Base variants",g:"General",t:"text"},
+  {k:"warranty",l:"Warranty",g:"General",u:"years",b:"hi"},
+  {k:"height",l:"Height (with fan)",g:"Dimensions",q:"length",b:"lo"},
+  {k:"width",l:"Width (with fan)",g:"Dimensions",q:"length",b:"lo"},
+  {k:"depth",l:"Depth (with fan)",g:"Dimensions",q:"length",b:"lo"},
+  {k:"radSize",l:"Radiator size (form factor)",g:"Dimensions",q:"length"},
+  {k:"radLen",l:"Radiator length",g:"Dimensions",q:"length"},
+  {k:"radThick",l:"Radiator + fan thickness",g:"Dimensions",q:"length",b:"lo"},
+  {k:"tube",l:"Tube length",g:"Dimensions",q:"length",b:"hi"},
+  {k:"weightF",l:"Weight with fans",g:"Mass",q:"mass",b:"lo"},
+  {k:"weight",l:"Weight without fans",g:"Mass",q:"mass",b:"lo"},
+  {k:"heatpipes",l:"Heatpipes",g:"Thermal",u:"pcs"},
+  {k:"fans",l:"Fans included",g:"Thermal",t:"text"},
+  {k:"fanCount",l:"Fan count",g:"Thermal",u:"pcs"},
+  {k:"fanSize",l:"Fan size",g:"Thermal",q:"length"},
+  {k:"pump",l:"Pump speed (max)",g:"Thermal",q:"speed"},
+  {k:"nsprPerKg",l:"NSPR per kg (with fans)",g:"Derived",u:"pts/kg",b:"hi",derived:true},
+  {k:"nsprPerL",l:"NSPR per litre of volume",g:"Derived",u:"pts/L",b:"hi",derived:true},
+  {k:"status",l:"Status",g:"Data",t:"text"},
+  {k:"src",l:"Data source",g:"Data",t:"text"},
+  {k:"verified",l:"Last verified",g:"Data",t:"text"},
+  {k:"url",l:"Product page",g:"Data",t:"link"},
+ ]
+};
+const DATA_VERIFIED = "2026-12-20";
+
+/* ---------- Data ----------
+ src "noctua.at" = checked against noctua.at on 2026-12-20; "memory" = compiled without per-value check: verify before buying.
+ Cooler NSPR values: all from noctua.at/en/nspr (fetched 2026-12-20). */
+const U = s => "https://noctua.at/en/products/" + s;
+const MAIN = ["AM5","AM4","LGA1851","LGA1700","LGA1200","LGA115x"];
+const DATA = {
+ fans: [
+  {id:"a12x25g2",name:"NF-A12x25 G2 PWM",line:"A-series G2",size:120,thick:25,frame:"Square",mount:105,bearing:"SSO2",conn:"4-pin PWM",rpmMax:1800,rpmMin:360,airflow:107.3,pressure:3.14,noise:22.5,power:1.8,current:0.15,mttf:150000,weight:195,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a12x25-g2-pwm")},
+  {id:"a14x25g2",name:"NF-A14x25 G2 PWM",line:"A-series G2",size:140,thick:25,frame:"Square",mount:124.5,bearing:"SSO2",conn:"4-pin PWM",rpmMax:1500,rpmMin:300,airflow:155.6,pressure:2.56,noise:24.8,power:2.28,current:0.19,mttf:150000,weight:225,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a14x25-g2-pwm")},
+  {id:"a14x25rg2",name:"NF-A14x25r G2 PWM",line:"A-series G2 (round)",size:140,thick:25,frame:"Round",mount:105,bearing:"SSO2",conn:"4-pin PWM",rpmMax:1500,rpmMin:300,airflow:155.6,pressure:2.56,noise:24.8,power:2.28,current:0.19,mttf:150000,weight:175,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a14x25r-g2-pwm")},
+  {id:"a12x25",name:"NF-A12x25 PWM",line:"A-series",size:120,thick:25,frame:"Square",mount:105,bearing:"SSO2",conn:"4-pin PWM",rpmMax:2000,rpmMin:460,airflow:102.1,pressure:2.34,noise:22.6,power:1.68,current:0.14,mttf:150000,weight:200,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a12x25-pwm")},
+  {id:"a12x15",name:"NF-A12x15 PWM",line:"A-series slim",size:120,thick:15,frame:"Square",mount:105,bearing:"SSO2",conn:"4-pin PWM",rpmMax:1850,rpmMin:450,airflow:94.2,pressure:1.53,noise:23.9,power:1.56,current:0.13,mttf:150000,weight:130,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a12x15-pwm")},
+  {id:"a14",name:"NF-A14 PWM",line:"A-series",size:140,thick:25,frame:"Square",mount:124.5,bearing:"SSO2",conn:"4-pin PWM",rpmMax:1500,rpmMin:300,airflow:140.2,pressure:2.08,noise:24.6,power:1.56,current:0.13,mttf:150000,weight:190,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a14-pwm")},
+  {id:"a15",name:"NF-A15 PWM",line:"A-series",size:140,thick:25,frame:"Round",mount:105,bearing:"SSO2",conn:"4-pin PWM",rpmMax:1200,rpmMin:300,airflow:115.5,pressure:1.51,noise:19.2,power:0.96,current:0.08,mttf:150000,weight:170,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a15-pwm")},
+  {id:"f12",name:"NF-F12 PWM",line:"F-series",size:120,thick:25,frame:"Square",mount:105,bearing:"SSO2",conn:"4-pin PWM",rpmMax:1500,rpmMin:300,airflow:93.4,pressure:2.61,noise:22.4,power:0.4,current:0.03,mttf:150000,weight:165,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-f12-pwm")},
+  {id:"s12a",name:"NF-S12A PWM",line:"S-series",size:120,thick:25,frame:"Square",mount:105,bearing:"SSO2",conn:"4-pin PWM",rpmMax:1200,rpmMin:300,airflow:107.5,pressure:1.19,noise:17.8,power:1.44,current:0.12,mttf:150000,weight:140,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-s12a-pwm")},
+  {id:"p12r",name:"NF-P12 redux-1700 PWM",line:"redux",size:120,thick:25,frame:"Square",mount:105,bearing:"SSO",conn:"4-pin PWM",rpmMax:1700,rpmMin:550,airflow:120.2,pressure:2.83,noise:25.1,power:1.08,current:0.09,mttf:150000,weight:155,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-p12-redux-1700-pwm")},
+  {id:"p14sr",name:"NF-P14s redux-1500 PWM",line:"redux",size:140,thick:25,frame:"Square",mount:124.5,bearing:"SSO",conn:"4-pin PWM",rpmMax:1500,rpmMin:420,airflow:133.7,pressure:1.91,noise:25.8,power:2.4,current:0.2,mttf:150000,weight:195,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-p14s-redux-1500-pwm")},
+  {id:"b9r",name:"NF-B9 redux-1600 PWM",line:"redux",size:92,thick:25,frame:"Square",mount:82.5,bearing:"SSO",conn:"4-pin PWM",rpmMax:1600,rpmMin:400,airflow:64.3,pressure:1.61,noise:17.6,power:0.96,current:0.08,mttf:150000,weight:80,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-b9-redux-1600-pwm")},
+  {id:"a9",name:"NF-A9 PWM",line:"A-series",size:92,thick:25,frame:"Square",mount:82.5,bearing:"SSO2",conn:"4-pin PWM",rpmMax:2000,rpmMin:500,airflow:78.9,pressure:2.28,noise:22.8,power:1.2,current:0.1,mttf:150000,weight:95,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a9-pwm")},
+  {id:"a9x14",name:"NF-A9x14 PWM",line:"A-series slim",size:92,thick:14,frame:"Square",mount:82.5,bearing:"SSO2",conn:"4-pin PWM",rpmMax:2200,rpmMin:550,airflow:50.5,pressure:1.64,noise:19.9,power:1.32,current:0.11,mttf:150000,weight:70,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a9x14-pwm")},
+  {id:"a8",name:"NF-A8 PWM",line:"A-series",size:80,thick:25,frame:"Square",mount:71.5,bearing:"SSO2",conn:"4-pin PWM",rpmMax:2200,rpmMin:400,airflow:55.5,pressure:2.37,noise:17.7,power:0.75,current:0.06,mttf:150000,weight:90,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a8-pwm")},
+  {id:"a6x25",name:"NF-A6x25 PWM",line:"A-series",size:60,thick:25,frame:"Square",mount:50,bearing:"SSO2",conn:"4-pin PWM",rpmMax:3000,rpmMin:700,airflow:20.1,pressure:1.96,noise:19.3,power:0.96,current:0.08,mttf:150000,weight:50,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a6x25-pwm")},
+  {id:"a4x20",name:"NF-A4x20 PWM",line:"A-series",size:40,thick:20,frame:"Square",mount:32,bearing:"SSO2",conn:"4-pin PWM",rpmMax:5000,rpmMin:1100,airflow:9.4,pressure:2.26,noise:14.9,power:0.6,current:0.05,mttf:150000,weight:20,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a4x20-pwm")},
+  {id:"a4x10",name:"NF-A4x10 PWM",line:"A-series slim",size:40,thick:10,frame:"Square",mount:32,bearing:"SSO2",conn:"4-pin PWM",rpmMax:5000,rpmMin:1050,airflow:8.9,pressure:1.95,noise:19.6,power:0.32,current:0.03,mttf:150000,weight:15,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a4x10-pwm")},
+  {id:"a20",name:"NF-A20 PWM",line:"A-series",size:200,thick:30,frame:"Square",mount:154,bearing:"SSO2",conn:"4-pin PWM",rpmMax:800,rpmMin:310,airflow:146.9,pressure:1.08,noise:18.1,power:0.96,current:0.08,mttf:150000,weight:370,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a20-pwm")},
+  {id:"a14ippc",name:"NF-A14 industrialPPC-3000 PWM",line:"industrialPPC",size:140,thick:25,frame:"Square",mount:124.5,bearing:"SSO2",conn:"4-pin PWM",rpmMax:3000,rpmMin:850,airflow:269.3,pressure:6.58,noise:41.3,power:6.6,current:0.55,mttf:150000,weight:195,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-a14-industrialppc-3000-pwm")},
+  {id:"f12ippc",name:"NF-F12 industrialPPC-3000 PWM",line:"industrialPPC",size:120,thick:25,frame:"Square",mount:105,bearing:"SSO2",conn:"4-pin PWM",rpmMax:3000,rpmMin:700,airflow:186.7,pressure:7.63,noise:43.5,power:3.6,current:0.3,mttf:150000,weight:170,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nf-f12-industrialppc-3000-pwm")},
+ ],
+ coolers: [
+  {id:"lc142",name:"NL-LC1-42",type:"AIO",radSize:420,nspr:268,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700"],radLen:459.5,radThick:59,tube:450,fans:"3x NF-A14x25 G2 PWM",fanCount:3,fanSize:140,pump:3400,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nl-lc1-42")},
+  {id:"lc136",name:"NL-LC1-36",type:"AIO",radSize:360,nspr:248,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700"],radLen:399.5,radThick:59,tube:410,fans:"3x NF-A12x25 G2 PWM",fanCount:3,fanSize:120,pump:3400,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nl-lc1-36")},
+  {id:"lc124",name:"NL-LC1-24",type:"AIO",radSize:240,nspr:210,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700"],radLen:279.5,radThick:59,tube:400,fans:"2x NF-A12x25 G2 PWM",fanCount:2,fanSize:120,pump:3400,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nl-lc1-24")},
+  {id:"d15g2",name:"NH-D15 G2",type:"Dual tower",nspr:228,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:168,width:150,depth:152,weightF:1525,weight:1180,heatpipes:8,fans:"2x NF-A14x25r G2 PWM",fanCount:2,fanSize:140,warranty:6,variants:"standard / LBC / HBC base",status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-d15-g2")},
+  {id:"d15",name:"NH-D15",type:"Dual tower",nspr:183,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:168,width:150,depth:161,weightF:1320,weight:980,heatpipes:6,fans:"2x NF-A15 PWM",fanCount:2,fanSize:140,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-d15")},
+  {id:"d15s",name:"NH-D15S",type:"Dual tower, single fan",nspr:167,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:160,width:150,depth:135,weightF:1150,weight:964,heatpipes:6,fans:"1x NF-A15 PWM",fanCount:1,fanSize:140,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-d15s")},
+  {id:"u12a",name:"NH-U12A",type:"Single tower",nspr:169,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:158,width:125,depth:112,weightF:1220,weight:760,heatpipes:7,fans:"2x NF-A12x25 PWM",fanCount:2,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-u12a")},
+  {id:"u14s",name:"NH-U14S",type:"Single tower",nspr:162,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:165,width:150,depth:111,weightF:935,weight:770,heatpipes:6,fans:"1x NF-A15 PWM",fanCount:1,fanSize:140,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-u14s")},
+  {id:"d14",name:"NH-D14",type:"Dual tower",nspr:161,sockets:["AM5","AM4","LGA1200","LGA115x","LGA20xx","AM2/AM3/FM (legacy)"],height:160,width:140,depth:158,weightF:1240,weight:912,heatpipes:6,fans:"2x NF-P14 + 1x NF-P12",fanCount:3,fanSize:140,warranty:6,status:"Discontinued",src:"noctua.at",verified:"2026-12-20",url:U("nh-d14")},
+  {id:"d12l",name:"NH-D12L",type:"Low dual tower",nspr:148,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:145,width:125,depth:113,weightF:890,weight:700,heatpipes:5,fans:"1x NF-A12x25r PWM",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-d12l")},
+  {id:"u12s",name:"NH-U12S",type:"Single tower",nspr:129,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:158,width:125,depth:71,weightF:755,weight:580,heatpipes:5,fans:"1x NF-F12 PWM",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-u12s")},
+  {id:"u12sr",name:"NH-U12S redux",type:"Single tower",nspr:129,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:158,width:125,depth:71,weightF:710,weight:550,heatpipes:4,fans:"1x NF-P12 redux-1700 PWM",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-u12s-redux")},
+  {id:"c14s",name:"NH-C14S",type:"Top-flow",nspr:119,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:142,width:140,depth:163,weightF:1015,weight:786,heatpipes:6,fans:"1x NF-A14 PWM",fanCount:1,fanSize:140,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-c14s")},
+  {id:"l12sx77",name:"NH-L12Sx77",type:"Low-profile",nspr:100,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:93,width:128,depth:131,weightF:520,weight:410,heatpipes:6,fans:"1x NF-A12x15 PWM",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l12sx77")},
+  {id:"u9s",name:"NH-U9S",type:"Single tower",nspr:93,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:125,width:95,depth:93.5,weightF:618,weight:512,heatpipes:5,fans:"1x NF-A9 PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-u9s")},
+  {id:"d9l",name:"NH-D9L",type:"Low dual tower",nspr:88,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:110,width:95,depth:95,weightF:531,weight:428,heatpipes:4,fans:"1x NF-A9 PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-d9l")},
+  {id:"l12s",name:"NH-L12S",type:"Low-profile",nspr:88,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:86,width:128,depth:146,weightF:520,weight:390,heatpipes:4,fans:"1x NF-A12x15 PWM",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l12s")},
+  {id:"l9x65",name:"NH-L9x65",type:"Low-profile",nspr:67,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:65,width:95,depth:95,weightF:415,weight:345,heatpipes:4,fans:"1x NF-A9x14 PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l9x65")},
+  {id:"l9a5",name:"NH-L9a-AM5",type:"Low-profile",nspr:61,sockets:["AM5"],height:37,width:114,depth:92,weightF:460,weight:390,heatpipes:2,fans:"1x NF-A9x14 PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l9a-am5")},
+  {id:"l9a4",name:"NH-L9a-AM4",type:"Low-profile",nspr:61,sockets:["AM4"],height:37,width:114,depth:92,weightF:460,weight:390,heatpipes:2,fans:"1x NF-A9x14 HS-PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l9a-am4")},
+  {id:"l9i17",name:"NH-L9i-17xx",type:"Low-profile",nspr:59,sockets:["LGA1954","LGA1851","LGA1700"],height:37,width:95,depth:95,weightF:415,weight:345,heatpipes:2,fans:"1x NF-A9x14 PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l9i-17xx")},
+  {id:"l9i",name:"NH-L9i",type:"Low-profile",nspr:59,sockets:["LGA1200","LGA115x"],height:37,width:95,depth:92,weightF:405,weight:335,heatpipes:2,fans:"1x NF-A9x14 PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l9i")},
+  {id:"p1",name:"NH-P1",type:"Passive (fanless)",nspr:42,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x","LGA20xx","AM2/AM3/FM (legacy)"],height:158,width:154,depth:152,weightF:1180,weight:1180,heatpipes:6,fans:"None",fanCount:0,fanSize:null,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-p1")},
+  {id:"p1fan",name:"NH-P1 + NF-A12x25 LS-PWM",type:"Semi-passive",nspr:89,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x","LGA20xx","AM2/AM3/FM (legacy)"],height:158,width:154,depth:152,weightF:null,weight:1180,heatpipes:6,fans:"1x NF-A12x25 LS-PWM (sold separately)",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-p1")},
+ ]
+};
+
+/* ---------- Pictures: cdn.noctua.at file names, each confirmed to load on 2026-12-20. Missing ones: add your own (URL or file). ---------- */
+const IMG = {"a12x25g2": "noctua_nf_a12x25_g2_1.jpg", "a14x25g2": "noctua_nf_a14x25_g2_1.jpg", "a14x25rg2": "nf_a14x25r_g2_pwm_1.jpg", "a12x25": "nf_a12x25_1.jpg", "a12x15": "NF-A12x15.jpg", "a14": "nf_a14_1.jpg", "a15": "noctua_nf_a15_pwm_1.jpg", "f12": "nf_f12_1.jpg", "s12a": "noctua_nf_s12a_1.jpg", "p12r": "nf_p12_redux_1.jpg", "b9r": "noctua_nf_b9_redux_1600.jpg", "a9": "nf_a9_1.jpg", "a9x14": "noctua_nf_a9x14_pwm_1.jpg", "a8": "nf_a8_1.jpg", "a6x25": "noctua_nf_a6x25_1.jpg", "a4x20": "noctua_nf_a4x20_1.jpg", "a4x10": "nf_a4x10_1.jpg", "a20": "noctua_nf_a20_1.jpg", "d15g2": "nh_d15_g2_1.jpg", "d15": "nh_d15_1.jpg", "d15s": "noctua_nh_d15s_1.jpg", "u12a": "noctua_nh_u12a_1.jpg", "u14s": "noctua_nh_u14s_1.jpg", "d14": "noctua_nh_d14_1.jpg", "d12l": "nh_d12l_1.jpg", "u12s": "noctua_nh_u12s_1.jpg", "u12sr": "nh_u12s_redux_1.jpg", "c14s": "noctua_nh_c14s_1.jpg", "l12sx77": "NH-L12Sx77.jpg", "u9s": "noctua_nh_u9s_1.jpg", "d9l": "noctua_nh_d9l_1.jpg", "l12s": "noctua_nh_l12s_1.jpg", "l9a5": "nh_l9a_am5_1.jpg", "l9a4": "nh_l9a_am4_1.jpg", "l9i17": "nh_l9i_17xx_1.jpg", "l9i": "nh_l9i_1.jpg", "p1": "nh_p1_1.jpg", "p1fan": "nh_p1_1.jpg"};
+function picOf(cat,id){ const o=(S.imgs&&S.imgs[cat]||{})[id]; if(o) return o; return IMG[id] ? "https://cdn.noctua.at/media/"+IMG[id] : null; }
+
+/* ---------- Derived values ---------- */
+function derive(){
+  for(const f of DATA.fans){
+    const p = eff(f,"power"), a = eff(f,"airflow"), pr = eff(f,"pressure"), s = eff(f,"size");
+    f.afW = (a!=null && p) ? a/p : null;
+    f.prW = (pr!=null && p) ? pr/p : null;
+    f.afArea = (a!=null && s) ? a/((s/100)*(s/100)) : null;
+  }
+  for(const c of DATA.coolers){
+    const n = eff(c,"nspr"), w = eff(c,"weightF"), h=eff(c,"height"), wi=eff(c,"width"), d=eff(c,"depth");
+    c.nsprPerKg = (n!=null && w) ? n/(w/1000) : null;
+    c.nsprPerL = (n!=null && h && wi && d) ? n/(h*wi*d/1e6) : null;
+  }
+}
+
+/* ---------- State (persisted) ---------- */
+const DEFAULT = {
+  tab:"fans",
+  units:{airflow:"m³/h",pressure:"mmH₂O",length:"mm",mass:"g",speed:"rpm",power:"W",current:"A",time:"d",noise:"dB(A)"},
+  theme:"auto", pics:true, picH:130, imgs:{fans:{},coolers:{}}, roww:300, colw:150, showFilters:true, best:true, deltas:true,
+  fans:{pinned:[],ref:null,removed:[],hiddenRows:["current","afArea"],chips:{},ranges:{},q:"",sort:null},
+  coolers:{pinned:[],ref:null,removed:[],hiddenRows:["weight"],chips:{status:["Current"]},ranges:{},q:"",sort:{k:"nspr",dir:-1}},
+  edits:{fans:{},coolers:{}}
+};
+const KEY="noctua-comparator-v1";
+let S;
+try{ S = Object.assign(structuredClone(DEFAULT), JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){ S = structuredClone(DEFAULT); }
+for(const c of ["fans","coolers"]) S[c] = Object.assign(structuredClone(DEFAULT[c]), S[c]||{});
+if(S.roww<300) S.roww=300;
+S.units = Object.assign({}, DEFAULT.units, S.units||{});
+S.edits = Object.assign({fans:{},coolers:{}}, S.edits||{});
+S.imgs = Object.assign({fans:{},coolers:{}}, S.imgs||{});
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* edited value overrides original */
+function eff(p,k){ const cat = DATA.fans.includes(p)?"fans":"coolers"; const e=S.edits[cat][p.id]; return (e && k in e) ? e[k] : p[k]; }
+
+/* ---------- Formatting ---------- */
+function fac(def){ return def.q && QTY[def.q].units ? QTY[def.q].units[S.units[def.q]] : 1; }
+/* display <-> base conversion; noise is logarithmic, so it uses functions, not a factor */
+function toDisp(d,v){ if(v==null) return v; if(d.q==="noise") return QTY.noise.to[S.units.noise](v); return v*fac(d); }
+function fromDisp(d,x){ if(d.q==="noise") return QTY.noise.from[S.units.noise](x); return x/fac(d); }
+function unitLabel(def){ return def.q ? S.units[def.q] + (def.sfx||"") : (def.u||""); }
+function fmt(v){
+  if(v==null||isNaN(v)) return "";
+  const a=Math.abs(v);
+  const d = a===0?0 : a>=1000?0 : a>=100?1 : a>=10?2 : a>=1?2 : 3;
+  return v.toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:0});
+}
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- Filters config ---------- */
+const FILTERS = {
+  fans:{chips:[["size","Frame size","length"],["thick","Thickness","length"],["frame","Frame shape"],["line","Series"],["bearing","Bearing"],["src","Data source"]],
+        ranges:["airflow","pressure","noise","rpmMax","power"]},
+  coolers:{chips:[["type","Type"],["sockets","Socket (all selected)"],["fanSize","Fan size","length"],["radSize","Radiator size","length"],["fanCount","Fan count"],["status","Status"],["src","Data source"]],
+        ranges:["nspr","height","width","weightF","radLen","tube"]}
+};
+function chipVals(cat,k){
+  const set=new Set();
+  for(const p of DATA[cat]){ const v=eff(p,k); if(Array.isArray(v)) v.forEach(x=>set.add(x)); else if(v!=null) set.add(v); }
+  return [...set].sort((a,b)=> typeof a==="number"? a-b : String(a).localeCompare(String(b)));
+}
+function blanks(cat,k){ return DATA[cat].filter(p=>{const v=eff(p,k); return v==null||v===""||(Array.isArray(v)&&!v.length);}).length; }
+function ibBox(cat,k){
+  const n=blanks(cat,k), on=!!(S[cat].ignoreBlank||{})[k];
+  if(!n) return "";
+  return `<label class="ib ${n?"":"none"}" title="${n} product(s) have no value here. Checked: they pass this filter instead of being hidden."><input type="checkbox" data-ib="${k}" ${on?"checked":""} ${n?"":"disabled"}>ignore blank (${n})</label>`;
+}
+function activeFilters(cat){
+  const st=S[cat]; let n = st.q.trim()?1:0;
+  for(const o of [st.chips,st.chipsNot||{}]) for(const k in o) n+=(o[k]||[]).length;
+  for(const k in st.ranges){const r=st.ranges[k]; if(r && (r.min!=null||r.max!=null)) n++;}
+  for(const k in (st.ignoreBlank||{})) if(st.ignoreBlank[k]) n++;
+  return n;
+}
+function passes(cat,p){
+  const st=S[cat], q=st.q.trim().toLowerCase();
+  if(q && !(p.name.toLowerCase().includes(q) || String(eff(p,"fans")||"").toLowerCase().includes(q) || String(eff(p,"line")||"").toLowerCase().includes(q))) return false;
+  for(const [k] of FILTERS[cat].chips){
+    const v = eff(p,k), vs = Array.isArray(v)? v.map(String) : (v==null||v===""? [] : [String(v)]);
+    if(!vs.length && (st.ignoreBlank||{})[k]) continue;
+    const not = (st.chipsNot||{})[k];
+    if(not && not.length && not.some(s=>vs.includes(String(s)))) return false;
+    const sel = st.chips[k]; if(!sel||!sel.length) continue;
+    if(k==="sockets"){ if(!sel.every(s=>vs.includes(String(s)))) return false; }
+    else if(!sel.some(s=>vs.includes(String(s)))) return false;
+  }
+  for(const k of FILTERS[cat].ranges){
+    const r = st.ranges[k]; if(!r) continue;
+    const v = eff(p,k);
+    if(r.min==null && r.max==null) continue;
+    if(v==null){ if((st.ignoreBlank||{})[k]) continue; return false; }
+    const inside = (r.min==null || v>=r.min) && (r.max==null || v<=r.max);
+    if(r.not ? inside : !inside) return false;
+  }
+  return true;
+}
+
+/* ---------- Render ---------- */
+const $ = id => document.getElementById(id);
+function render(){
+  derive();
+  const dark = S.theme==="dark" || (S.theme==="auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark?"dark":"light";
+  document.documentElement.style.setProperty("--roww", S.roww+"px");
+  document.documentElement.style.setProperty("--colw", S.colw+"px");
+  document.documentElement.style.setProperty("--pich", S.picH+"px");
+  $("main").classList.toggle("nofilters", !S.showFilters);
+  renderTabs(); renderUnits(); renderFilters(); renderToolbar(); renderTable(); renderFoot();
+  save();
+}
+function renderTabs(){
+  $("tabs").innerHTML = [["fans","Fans"],["coolers","CPU coolers"]].map(([k,l])=>`<button class="tab ${S.tab===k?"on":""}" data-tab="${k}">${l} <span style="opacity:.7">(${DATA[k].length})</span></button>`).join("");
+  $("tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab; render();});
+}
+function renderUnits(){
+  const used = new Set(DEFS[S.tab].filter(d=>d.q).map(d=>d.q));
+  $("units").innerHTML = Object.entries(QTY).filter(([k])=>used.has(k)).map(([k,q])=>
+    `<label>${q.label}<select data-q="${k}">${(q.list||Object.keys(q.units)).map(u=>`<option ${S.units[k]===u?"selected":""}>${u}</option>`).join("")}</select></label>`).join("")
+    + `<button class="themebtn" id="themeBtn" title="Theme: auto follows your OS">${{auto:"Theme: auto",light:"Theme: light",dark:"Theme: dark"}[S.theme]}</button><button class="btn small" id="defBtn" title="Default units: m³/h, mmH₂O, mm, g, rpm, W, A, d">Default</button><button class="btn small" id="siBtn" title="Set all to SI base units">SI</button><button class="btn small" id="impBtn" title="Imperial / US">US</button>`;
+  $("units").querySelectorAll("select").forEach(s=>s.onchange=()=>{S.units[s.dataset.q]=s.value; render();});
+  $("themeBtn").onclick=()=>{S.theme={auto:"light",light:"dark",dark:"auto"}[S.theme]; render();};
+  $("defBtn").onclick=()=>{S.units=Object.assign({},DEFAULT.units); render();};
+  $("siBtn").onclick=()=>{Object.assign(S.units,{airflow:"m³/s",pressure:"Pa",length:"m",mass:"kg",speed:"rad/s",power:"W",current:"A",time:"h"}); render();};
+  $("impBtn").onclick=()=>{Object.assign(S.units,{airflow:"CFM",pressure:"inH₂O",length:"in",mass:"oz",speed:"rpm",power:"W",current:"A",time:"h"}); render();};
+}
+function renderFilters(){
+  const cat=S.tab, st=S[cat], defs=Object.fromEntries(DEFS[cat].map(d=>[d.k,d]));
+  const act = activeFilters(cat);
+  let h = `<button class="btn clrAll ${act?"hot":""}" style="width:100%;margin-bottom:8px" title="Clears search, chips, NOT, ranges and ignore-blank. Rows shown are not touched.">Clear all filters${act?` (${act} active)`:""}</button><div class="hint">Chips: 1st click = include, 2nd = <b>NOT</b> (exclude), 3rd = clear. Ranges: <b>NOT</b> excludes values inside the range. <b>ignore blank</b>: products with no value pass that filter.</div><h3>Search</h3><input type="search" id="q" placeholder="Model, series, fan…" value="${esc(st.q)}">`;
+  for(const [k,l,qty] of FILTERS[cat].chips){
+    const sel=st.chips[k]||[], nsel=(st.chipsNot||{})[k]||[];
+    h += `<h3>${l}${ibBox(cat,k)}</h3><div class="chips">` + chipVals(cat,k).map(v=>{
+      const lab = qty ? fmt(v*QTY[qty].units[S.units[qty]])+" "+S.units[qty] : v;
+      const on=sel.map(String).includes(String(v)), no=nsel.map(String).includes(String(v));
+      return `<span class="chip ${on?"on":""} ${no?"not":""}" data-k="${k}" data-v="${esc(v)}" title="click: include · 2nd click: exclude (NOT) · 3rd click: clear">${no?"NOT ":""}${esc(lab)}</span>`;}).join("") + `</div>`;
+  }
+  h += `<h3>Ranges <span style="text-transform:none;letter-spacing:0">(current units)</span></h3>`;
+  for(const k of FILTERS[cat].ranges){
+    const d=defs[k], r=st.ranges[k]||{};
+    const show = v => v==null? "" : +toDisp(d,v).toPrecision(5);
+    h += `<div class="range"><span><span>${d.l} <span class="rhunit">(${unitLabel(d)})</span></span>${ibBox(cat,k)}</span><input type="number" step="any" placeholder="min" data-r="${k}" data-e="min" value="${show(r.min)}"><input type="number" step="any" placeholder="max" data-r="${k}" data-e="max" value="${show(r.max)}"><button class="btn small notbtn ${r.not?"on":""}" data-rnot="${k}" title="NOT: exclude values inside this range">NOT</button></div>`;
+  }
+  h += `<div style="margin-top:10px"><button class="btn clrAll">Clear all filters</button></div>`;
+  const hidden=st.hiddenRows;
+  h += `<h3>Rows shown</h3><div class="rowlist">` + DEFS[cat].map(d=>`<label><input type="checkbox" data-row="${d.k}" ${hidden.includes(d.k)?"":"checked"}>${d.l}</label>`).join("") + `</div>
+    <div style="margin-top:6px;display:flex;gap:4px"><button class="btn small" id="rowsAll">All</button><button class="btn small" id="rowsNone">None</button></div>`;
+  $("filters").innerHTML=h;
+  const qi=$("q"); qi.oninput=()=>{st.q=qi.value; renderTable(); renderToolbar(); save();};
+  $("filters").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+    const k=c.dataset.k, raw=c.dataset.v, val=isNaN(+raw)?raw:+raw;
+    st.chipsNot=st.chipsNot||{};
+    const inc=st.chips[k]=st.chips[k]||[], exc=st.chipsNot[k]=st.chipsNot[k]||[];
+    const i=inc.map(String).indexOf(raw), j=exc.map(String).indexOf(raw);
+    if(i>=0){ inc.splice(i,1); exc.push(val); }        // include -> NOT
+    else if(j>=0){ exc.splice(j,1); }                  // NOT -> off
+    else inc.push(val);                                // off -> include
+    render();});
+  $("filters").querySelectorAll("input[data-r]").forEach(inp=>inp.onchange=()=>{
+    const k=inp.dataset.r, d=defs[k]; const r=st.ranges[k]=st.ranges[k]||{};
+    r[inp.dataset.e] = inp.value===""? null : fromDisp(d,+inp.value); render();});
+  $("filters").querySelectorAll(".clrAll").forEach(b=>b.onclick=()=>{st.chips={};st.chipsNot={};st.ranges={};st.ignoreBlank={};st.q="";render();});
+  $("filters").querySelectorAll("[data-ib]").forEach(cb=>cb.onchange=()=>{st.ignoreBlank=st.ignoreBlank||{}; st.ignoreBlank[cb.dataset.ib]=cb.checked; render();});
+  $("filters").querySelectorAll("[data-rnot]").forEach(b=>b.onclick=()=>{const r=st.ranges[b.dataset.rnot]=st.ranges[b.dataset.rnot]||{}; r.not=!r.not; render();});
+  $("filters").querySelectorAll("input[data-row]").forEach(cb=>cb.onchange=()=>{
+    const k=cb.dataset.row; st.hiddenRows = cb.checked? st.hiddenRows.filter(x=>x!==k) : [...st.hiddenRows,k]; renderTable(); save();});
+  $("rowsAll").onclick=()=>{st.hiddenRows=[];render();};
+  $("rowsNone").onclick=()=>{st.hiddenRows=DEFS[cat].map(d=>d.k).slice();render();};
+}
+function columns(){
+  const cat=S.tab, st=S[cat], byId=Object.fromEntries(DATA[cat].map(p=>[p.id,p]));
+  const pinned = st.pinned.filter(id=>byId[id] && !st.removed.includes(id)).map(id=>byId[id]);
+  let rest = DATA[cat].filter(p=>!st.pinned.includes(p.id) && !st.removed.includes(p.id) && passes(cat,p));
+  if(st.sort){ const {k,dir}=st.sort; rest.sort((a,b)=>{const x=eff(a,k),y=eff(b,k);
+      if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1;
+      return typeof x==="number"? (x-y)*dir : String(x).localeCompare(String(y))*dir;}); }
+  return {pinned, rest};
+}
+function renderToolbar(){
+  const cat=S.tab, st=S[cat], {pinned,rest}=columns();
+  const removed = st.removed.map(id=>DATA[cat].find(p=>p.id===id)).filter(Boolean);
+  const sortable = DEFS[cat].filter(d=>!d.t||d.t==="text");
+  $("toolbar").innerHTML = `
+    <button class="btn" id="tf">${S.showFilters?"Hide":"Show"} filters</button>
+    <span class="count">${pinned.length+rest.length} shown · ${pinned.length} pinned · ${DATA[cat].length-removed.length-pinned.length-rest.length} filtered out</span>
+    <span class="sep"></span>
+    <label>Sort <select id="sortk"><option value="">Catalogue order</option>${sortable.map(d=>`<option value="${d.k}" ${st.sort&&st.sort.k===d.k?"selected":""}>${d.l}</option>`).join("")}</select>
+      <button class="btn small" id="sortd">${st.sort&&st.sort.dir<0?"high → low":"low → high"}</button></label>
+    <span class="sep"></span>
+    <label><input type="checkbox" id="pics" ${S.pics?"checked":""}>Pictures</label>
+    <label title="Picture height">size <input type="range" id="picH" min="70" max="260" value="${S.picH}" style="width:80px" ${S.pics?"":"disabled"}></label>
+    <span class="sep"></span>
+    <label><input type="checkbox" id="best" ${S.best?"checked":""}>Highlight best per row</label>
+    <label><input type="checkbox" id="deltas" ${S.deltas?"checked":""}>Δ vs reference</label>
+    <span class="sep"></span>
+    <label>Column width <input type="range" id="colw" min="110" max="260" value="${S.colw}"></label>
+    <span class="sep"></span>
+    <details class="removed"><summary class="btn">Removed (${removed.length})</summary><div class="menu">
+      ${removed.length? removed.map(p=>`<div><span>${esc(p.name)}</span><button class="btn small" data-restore="${p.id}">Re-add</button></div>`).join("") + `<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><button class="btn small" id="restoreAll">Re-add all</button></div>` : `<div class="count">Nothing removed. Use × on a column header.</div>`}
+    </div></details>
+    <button class="btn" id="csv">Export CSV</button>
+    <button class="btn" id="resetEd" title="Discard values you edited by double-clicking cells">Reset edits (${Object.keys(S.edits[cat]).length})</button>
+    <button class="btn" id="resetAll" title="Everything back to defaults: units, theme (auto), filters, rows, pins, reference, removed columns, sort, widths, pictures, edited values">Full reset</button>`;
+  $("tf").onclick=()=>{S.showFilters=!S.showFilters; render();};
+  $("sortk").onchange=e=>{st.sort = e.target.value? {k:e.target.value,dir:(st.sort&&st.sort.dir)||-1}:null; render();};
+  $("sortd").onclick=()=>{ if(st.sort){st.sort.dir*=-1; render();} };
+  $("pics").onchange=e=>{S.pics=e.target.checked; render();};
+  $("picH").oninput=e=>{S.picH=+e.target.value; document.documentElement.style.setProperty("--pich",S.picH+"px"); save();};
+  $("best").onchange=e=>{S.best=e.target.checked; renderTable(); save();};
+  $("deltas").onchange=e=>{S.deltas=e.target.checked; renderTable(); save();};
+  $("colw").oninput=e=>{S.colw=+e.target.value; document.documentElement.style.setProperty("--colw",S.colw+"px"); save();};
+  $("toolbar").querySelectorAll("[data-restore]").forEach(b=>b.onclick=()=>{st.removed=st.removed.filter(x=>x!==b.dataset.restore); render();});
+  const ra=$("restoreAll"); if(ra) ra.onclick=()=>{st.removed=[]; render();};
+  $("csv").onclick=exportCSV;
+  $("resetEd").onclick=()=>{ if(confirm("Discard all edited values in this tab?")){S.edits[cat]={}; render();} };
+  $("resetAll").onclick=()=>{ if(confirm("Full reset: units, theme (auto), filters, rows shown, pins, reference, removed columns, sort, widths, your pictures and edited values all go back to defaults. Continue?")){
+      try{ localStorage.removeItem(KEY); }catch(e){} S=structuredClone(DEFAULT); render(); } };
+}
+function renderTable(){
+  const cat=S.tab, st=S[cat], {pinned,rest}=columns(), cols=[...pinned,...rest];
+  const defs = DEFS[cat].filter(d=>!st.hiddenRows.includes(d.k));
+  const ref = st.ref ? DATA[cat].find(p=>p.id===st.ref && !st.removed.includes(p.id)) : null;
+  const pinLeft = i => `left:calc(var(--roww) + ${i} * var(--colw))`;
+  let h = `<table><thead><tr><th class="rh" style="position:sticky">Attribute <span class="rhunit">(click to sort · ↑/↓ = higher/lower is better · double-click a cell to edit)</span><div class="resizer" id="rz"></div></th>`;
+  cols.forEach((p,i)=>{
+    const isPin = i<pinned.length, isRef = ref && p.id===ref.id;
+    const src = String(eff(p,"src")||""), mem = src==="memory";
+    h += `<th class="${isPin?"pin":""} ${isRef?"ref":""}" style="${isPin?pinLeft(i):""}">
+      <div class="pname"><a href="${p.url}" target="_blank" rel="noopener">${esc(p.name)}</a></div>
+      <div class="pmeta">${mem?'<span class="badge b-mem">unverified</span>':'<span class="badge b-ver" title="checked against noctua.at on ${esc(eff(p,"verified")||"")}">noctua.at ✓ ${esc(eff(p,"verified")||"")}</span>'}${/Discontinued/.test(p.status)?'<span class="badge b-disc">disc.</span>':""}${isPin && !passes(cat,p)?'<span class="badge b-filt">fails filter</span>':""}</div>
+      <div class="pbtns"><button class="btn small ${isPin?"on":""}" data-pin="${p.id}" title="Pin column to the left">${isPin?"Unpin":"Pin"}</button><button class="btn small ${isRef?"on":""}" data-ref="${p.id}" title="Compare others against this">Ref</button><button class="btn small" data-rm="${p.id}" title="Remove column">×</button></div></th>`;
+  });
+  h += `</tr></thead><tbody>`;
+  if(S.pics){
+    h += `<tr class="picrow"><td class="rh">Picture <span class="rhunit">(click to enlarge)</span></td>`;
+    cols.forEach((p,i)=>{ const isPin=i<pinned.length, isRef=ref&&p.id===ref.id, u=picOf(cat,p.id);
+      h += `<td class="pic ${isPin?"pin":""} ${isRef?"ref":""}" style="${isPin?pinLeft(i):""}" data-pic="${p.id}">${u?`<div class="tile"><img loading="lazy" src="${esc(u)}" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('broken')"><span class="nopic">picture failed to load<br>click to replace</span></div>`:`<div class="tile empty"><span class="nopic">no picture<br><b>+ add</b></span></div>`}</td>`; });
+    h += `</tr>`;
+  }
+  let grp=null;
+  for(const d of defs){
+    if(d.g!==grp){ grp=d.g; h += `<tr class="grp"><td class="rh">${grp}</td>${cols.map((p,i)=>`<td class="${i<pinned.length?"pin":""}" style="${i<pinned.length?pinLeft(i):""}"></td>`).join("")}</tr>`; }
+    const numeric = !d.t;
+    let best=null;
+    if(numeric && d.b && S.best){
+      const vals = cols.map(p=>eff(p,d.k)).filter(v=>v!=null);
+      if(vals.length>1){ const m = d.b==="hi"?Math.max(...vals):Math.min(...vals); if(vals.some(v=>v!==m)) best=m; }
+    }
+    const sm = st.sort&&st.sort.k===d.k ? `<span class="sortmark">${st.sort.dir<0?"▼":"▲"}</span>`:"";
+    h += `<tr><td class="rh"><div class="rhwrap"><span class="rhlab" data-sort="${d.k}" title="${esc(d.l)}${unitLabel(d)?" ("+esc(unitLabel(d))+")":""}${d.b?(d.b==="hi"?" · higher is better":" · lower is better"):""}">${d.l}${unitLabel(d)?` <span class="rhunit">(${esc(unitLabel(d))})</span>`:""}${d.b?` <span class="rhunit">${d.b==="hi"?"↑":"↓"}</span>`:""} ${sm}</span><span class="rhx" data-hide="${d.k}" title="Hide row">×</span></div></td>`;
+    cols.forEach((p,i)=>{
+      const isPin=i<pinned.length, isRef=ref&&p.id===ref.id, v=eff(p,d.k);
+      const edited = S.edits[cat][p.id] && d.k in S.edits[cat][p.id];
+      const mem = String(eff(p,"src"))==="memory";
+      const style = isPin?pinLeft(i):"";
+      let cls = [isPin?"pin":"", isRef?"ref":"", edited?"edited":"", mem&&!d.derived?"mem":""];
+      if(v==null || (Array.isArray(v)&&!v.length)){ h += `<td class="${cls.join(" ")} na" style="${style}" data-ed="${p.id}|${d.k}">–</td>`; return; }
+      if(d.t==="link"){ h += `<td class="txt ${cls.join(" ")}" style="${style}"><a href="${v}" target="_blank" rel="noopener">noctua.at</a></td>`; return; }
+      if(d.t==="tags"){ h += `<td class="txt ${cls.join(" ")}" style="${style}">${v.map(esc).join(", ")}</td>`; return; }
+      if(d.t==="text"){ h += `<td class="txt ${cls.join(" ")}" style="${style}" data-ed="${p.id}|${d.k}"><span class="v">${esc(v)}</span></td>`; return; }
+      if(best!=null && v===best) cls.push("best");
+      let delta="";
+      if(S.deltas && ref && !isRef){ const rv=eff(ref,d.k);
+        if(rv!=null && d.q==="noise"){ const dd=toDisp(d,v)-toDisp(d,rv); const c=Math.abs(dd)<0.005?"eq":(dd<0?"up":"dn");
+          delta = c==="eq" ? `<span class="delta eq">=</span>` : `<span class="delta ${c}">${dd>0?"+":""}${fmt(dd)} ${esc(S.units.noise.replace("≈ ",""))}</span>`; }
+        else if(rv!=null && rv!==0){ const pc=(v-rv)/Math.abs(rv)*100; const good = d.b? (d.b==="hi"?pc>0:pc<0) : null;
+          const c = Math.abs(pc)<0.05?"eq": good===null?"eq": good?"up":"dn";
+          delta= c==="eq"&&Math.abs(pc)<0.05 ? `<span class="delta eq">=</span>` : `<span class="delta ${c}">${pc>0?"+":""}${pc.toFixed(Math.abs(pc)<10?1:0)} %</span>`; } }
+      h += `<td class="${cls.join(" ")}" style="${style}" ${d.derived?"":`data-ed="${p.id}|${d.k}"`} title="${esc(p.name)} · ${esc(d.l)}"><span class="v">${fmt(toDisp(d,v))}</span>${delta}</td>`;
+    });
+    h += `</tr>`;
+  }
+  h += `</tbody></table>`;
+  if(!cols.length) h = `<div style="padding:30px;color:var(--muted)">No products match. Clear filters or re-add removed columns.</div>`;
+  $("wrap").innerHTML=h;
+  const w=$("wrap");
+  w.querySelectorAll("[data-pin]").forEach(b=>b.onclick=()=>{const id=b.dataset.pin; st.pinned = st.pinned.includes(id)? st.pinned.filter(x=>x!==id) : [...st.pinned,id]; render();});
+  w.querySelectorAll("[data-ref]").forEach(b=>b.onclick=()=>{const id=b.dataset.ref; st.ref = st.ref===id?null:id; if(st.ref && !st.pinned.includes(id)) st.pinned=[id,...st.pinned]; render();});
+  w.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const id=b.dataset.rm; st.removed.push(id); st.pinned=st.pinned.filter(x=>x!==id); if(st.ref===id) st.ref=null; render();});
+  w.querySelectorAll("[data-sort]").forEach(s=>s.onclick=()=>{const k=s.dataset.sort; st.sort = st.sort&&st.sort.k===k ? {k,dir:-st.sort.dir} : {k,dir:-1}; render();});
+  w.querySelectorAll("[data-hide]").forEach(s=>s.onclick=()=>{st.hiddenRows.push(s.dataset.hide); render();});
+  w.querySelectorAll("[data-pic]").forEach(td=>td.onclick=()=>openModal(td.dataset.pic));
+  w.querySelectorAll("[data-ed]").forEach(td=>td.ondblclick=()=>editCell(td));
+  const rz=$("rz"); if(rz) rz.onmousedown=e=>{
+    e.preventDefault(); rz.classList.add("drag"); const x0=e.clientX, w0=S.roww;
+    const mv=ev=>{S.roww=Math.max(140,Math.min(520,w0+ev.clientX-x0)); document.documentElement.style.setProperty("--roww",S.roww+"px");};
+    const up=()=>{rz.classList.remove("drag"); document.removeEventListener("mousemove",mv); document.removeEventListener("mouseup",up); save();};
+    document.addEventListener("mousemove",mv); document.addEventListener("mouseup",up);};
+}
+function editCell(td){
+  const cat=S.tab, [id,k]=td.dataset.ed.split("|"), p=DATA[cat].find(x=>x.id===id), d=DEFS[cat].find(x=>x.k===k);
+  const cur=eff(p,k), numeric=!d.t;
+  const shown = cur==null? "" : numeric? +toDisp(d,cur).toPrecision(6) : cur;
+  td.innerHTML = `<input class="edit" value="${esc(shown)}" title="Enter in ${esc(unitLabel(d))}; empty = unknown; Esc cancels">`;
+  const inp=td.querySelector("input"); inp.focus(); inp.select();
+  let done=false;
+  const commit=()=>{ if(done) return; done=true;
+    let val = inp.value.trim(); val = val===""? null : numeric? (isNaN(+val)? cur : fromDisp(d,+val)) : val;
+    if(val!==cur){ (S.edits[cat][id]=S.edits[cat][id]||{})[k]=val; }
+    render(); };
+  inp.onkeydown=e=>{ if(e.key==="Enter") commit(); if(e.key==="Escape"){done=true; render();} };
+  inp.onblur=commit;
+}
+function renderFoot(){
+  $("hdate").textContent = "data verified "+DATA_VERIFIED;
+  $("foot").innerHTML = `<div class="legend"><span><span class="sw" style="background:var(--best);box-shadow:inset 3px 0 0 var(--bestbar)"></span>best in row (among shown)</span><span><span class="sw" style="background:var(--refbg);box-shadow:inset 0 0 0 2px var(--refring)"></span>reference</span><span><span class="sw" style="background:var(--pinbg)"></span>pinned</span><span><span class="badge b-ver">noctua.at</span> every value checked against the product's noctua.at spec page on ${DATA_VERIFIED}</span><span><u style="text-decoration:dotted underline">dotted</u> = your edit</span></div>
+  <b>Unofficial tool, not affiliated with or endorsed by Noctua.</b> Noctua and product names are trademarks of Noctua; pictures load from cdn.noctua.at and remain Noctua's. Data last verified ${DATA_VERIFIED}; specs can change, so check the linked noctua.at page before buying.
+  Noise: dB(A) as published; "≈ sone" is an approximation (sone = 2^((dB(A) − 40)/10), treating dB(A) as phon), and noise differences vs the reference are shown as absolute differences, not %. Speed at 20% PWM is the figure Noctua states for 20% duty cycle. NSPR values for all coolers are from noctua.at/en/nspr. "Fails filter" marks a pinned column that the current filters would otherwise hide. Settings, pins and edits are saved in this browser (localStorage) where available.`;
+}
+function exportCSV(){
+  const cat=S.tab, {pinned,rest}=columns(), cols=[...pinned,...rest], defs=DEFS[cat].filter(d=>!S[cat].hiddenRows.includes(d.k));
+  const q = s => `"${String(s??"").replace(/"/g,'""')}"`;
+  const lines=[["Attribute","Unit",...cols.map(p=>p.name)].map(q).join(",")];
+  for(const d of defs){ lines.push([d.l,unitLabel(d),...cols.map(p=>{const v=eff(p,d.k); return v==null?"": Array.isArray(v)? v.join(" "): d.t? v : +toDisp(d,v).toPrecision(6);})].map(q).join(",")); }
+  const blob=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv"}), a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=`noctua-${cat}-comparison.csv`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+/* ---------- Picture modal ---------- */
+let MID=null;
+function modalCols(){ const {pinned,rest}=columns(); return [...pinned,...rest]; }
+function openModal(id){ MID=id; drawModal(); $("modal").classList.add("open"); }
+function closeModal(){ $("modal").classList.remove("open"); MID=null; }
+function stepModal(d){ const c=modalCols(); const i=c.findIndex(p=>p.id===MID); if(i<0||!c.length) return; MID=c[(i+d+c.length)%c.length].id; drawModal(); }
+function drawModal(){
+  const cat=S.tab, p=DATA[cat].find(x=>x.id===MID); if(!p) return closeModal();
+  const u=picOf(cat,p.id), own=!!(S.imgs[cat]||{})[p.id], c=modalCols(), i=c.findIndex(x=>x.id===MID);
+  $("mbody").innerHTML = `
+    <div class="mhead"><div><b>${esc(p.name)}</b> <span class="rhunit">${i+1} / ${c.length}${own?" · your picture":(u?" · cdn.noctua.at":"")}</span></div>
+      <div class="mbtns"><a class="btn" href="${p.url}" target="_blank" rel="noopener">noctua.at page</a><button class="btn" id="mx" title="Close (Esc)">Close ×</button></div></div>
+    <div class="mimg">${u?`<img src="${esc(u)}" alt="${esc(p.name)}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'nopic big',textContent:'Picture failed to load'}))">`:`<div class="nopic big">No picture for this product yet</div>`}
+      <button class="mnav l" id="mprev" title="Previous (←)">‹</button><button class="mnav r" id="mnext" title="Next (→)">›</button></div>
+    <div class="mfoot"><span class="rhunit">Set your own picture:</span>
+      <input type="url" id="murl" placeholder="paste image URL…" style="flex:1"><button class="btn" id="museurl">Use URL</button>
+      <label class="btn">Choose file…<input type="file" id="mfile" accept="image/*" hidden></label>
+      ${own?`<button class="btn" id="mreset">Back to default</button>`:""}</div>`;
+  $("mx").onclick=closeModal; $("mprev").onclick=()=>stepModal(-1); $("mnext").onclick=()=>stepModal(1);
+  const setImg=v=>{ S.imgs[cat]=S.imgs[cat]||{}; S.imgs[cat][p.id]=v; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ alert("Browser storage is full; the picture is used for this session only."); } renderTable(); drawModal(); };
+  $("museurl").onclick=()=>{ const v=$("murl").value.trim(); if(v) setImg(v); };
+  $("mfile").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const img=new Image(), r=new FileReader();
+    r.onload=()=>{ img.onload=()=>{ const k=Math.min(1,1000/Math.max(img.width,img.height)), cv=document.createElement("canvas");
+      cv.width=Math.round(img.width*k); cv.height=Math.round(img.height*k); const g=cv.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,0,0,cv.width,cv.height);
+      setImg(cv.toDataURL("image/jpeg",0.85)); }; img.src=r.result; }; r.readAsDataURL(f); };
+  const rs=$("mreset"); if(rs) rs.onclick=()=>{ delete S.imgs[cat][p.id]; save(); renderTable(); drawModal(); };
+}
+document.addEventListener("keydown",e=>{ if(!MID) return; if(e.target.tagName==="INPUT") { if(e.key==="Escape") closeModal(); return; }
+  if(e.key==="Escape") closeModal(); if(e.key==="ArrowLeft") stepModal(-1); if(e.key==="ArrowRight") stepModal(1); });
+$("modal").onclick=e=>{ if(e.target.id==="modal") closeModal(); };
+
+render();
+</script>
+</body>
+</html>
