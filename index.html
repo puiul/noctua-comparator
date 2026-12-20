@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Noctua comparator v0.18</title>
+<title>Noctua comparator v0.19</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>html,html[data-theme=light]{
   --bg:#f6f1ea; --panel:#fffdf9; --ink:#2b211b; --val:#1d1611; --muted:#6f5f52; --line:#e3d8cb;
@@ -182,6 +182,9 @@ thead th{padding-top:3px;padding-bottom:3px}
 .pbar .pmeta{margin:0;display:inline-flex;gap:2px}
 .pbar .pbtns{display:inline-flex;gap:2px}
 th.rh{vertical-align:top}
+thead th:not(.rh){vertical-align:top;padding-bottom:21px}
+thead th:not(.rh) .pbar .pbtns{flex-wrap:nowrap}
+thead th:not(.rh) .pbar{position:absolute;left:6px;right:6px;bottom:3px;margin:0;flex-wrap:nowrap}
 .resetbtn{margin-left:6px;border-color:var(--bad)!important;color:var(--bad)!important}
 </style>
 </head>
@@ -576,7 +579,7 @@ function renderTable(){
     h += `<th class="${isPin?"pin":""} ${isRef?"ref":""}" style="${isPin?pinLeft(i):""}">
       <div class="pname" title="${esc(p.name)}"><a href="${p.url}" target="_blank" rel="noopener">${esc(p.name)}</a></div>
       <div class="pbar"><span class="pmeta">${mem?'<span class="badge b-mem">unverified</span>':`<span class="badge b-ver" title="✓ checked against noctua.at on ${esc(eff(p,"verified")||"")}">✓</span>`}${/Discontinued/.test(p.status)?'<span class="badge b-disc">disc.</span>':""}${isPin && !passes(cat,p)?'<span class="badge b-filt">fails filter</span>':""}</span>
-      <div class="pbtns"><button class="btn small ${isPin?"on":""}" data-pin="${p.id}" title="Pin column to the left">${isPin?"Unpin":"Pin"}</button><button class="btn small ${isRef?"on":""}" data-ref="${p.id}" title="Compare others against this">Ref</button><button class="btn small" data-rm="${p.id}" title="Remove column">×</button></div></div></th>`;
+      <div class="pbtns"><button class="btn small ${isPin?"on":""}" data-pin="${p.id}" title="${isPin?"Pinned: click to unpin":"Pin column to the left"}">Pin</button><button class="btn small ${isRef?"on":""}" data-ref="${p.id}" title="Compare others against this">Ref</button><button class="btn small" data-rm="${p.id}" title="Remove column">×</button></div></div></th>`;
   });
   h += `</tr></thead><tbody>`;
   if(S.pics){
