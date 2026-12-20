@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Noctua comparator v0.27</title>
+<title>Noctua comparator v0.28</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236b4430'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23d9c3a5' stroke-width='2'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial%2CHelvetica%2Csans-serif' font-weight='700' font-size='28' fill='%23f3e3cc' letter-spacing='-1'%3ENC%3C/text%3E%3C/svg%3E">
 <style>html,html[data-theme=light]{
@@ -12,7 +12,7 @@
   --rhbg:#f3ebe0; --thbg:#efe4d6; --thpin:#e8d9c4; --grpbg:#e6d7c4; --grpink:#6b4430;
   --ctl:#ffffff; --na:#9a8e84; --onacc:#ffffff;
   --bver:#d8ecd9; --bverk:#1d5b31; --bmem:#f2e3c9; --bmemk:#6e4b12; --bdis:#e8e8e8; --bdisk:#555; --bfil:#f6d6d2; --bfilk:#8a2a20;
-  --shadow:rgba(0,0,0,.12); --notbg:#f9dcd7; --notink:#9b2a1e; color-scheme:light;
+  --shadow:rgba(0,0,0,.12); --sortbg:#fbecd0; --sortline:#c98a3a; --notbg:#f9dcd7; --notink:#9b2a1e; color-scheme:light;
 }
 html[data-theme=dark]{
   --bg:#15110e; --panel:#1f1914; --ink:#ece3d8; --val:#fbf6ef; --muted:#a89a8c; --line:#3a3029;
@@ -21,7 +21,7 @@ html[data-theme=dark]{
   --rhbg:#2a221b; --thbg:#30271f; --thpin:#3a2f24; --grpbg:#382b20; --grpink:#e3b68f;
   --ctl:#2a221b; --na:#857870; --onacc:#1a120c;
   --bver:#1f4a2b; --bverk:#a9e7bd; --bmem:#4a3714; --bmemk:#f2d39b; --bdis:#3a3a3a; --bdisk:#ccc; --bfil:#5a231d; --bfilk:#ffc2b8;
-  --shadow:rgba(0,0,0,.5); --notbg:#4d1f1a; --notink:#ffb3a8; color-scheme:dark;
+  --shadow:rgba(0,0,0,.5); --sortbg:#4d3b1d; --sortline:#e0a75a; --notbg:#4d1f1a; --notink:#ffb3a8; color-scheme:dark;
 }
 :root{--roww:250px; --colw:150px; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:13px;}
 *{box-sizing:border-box}
@@ -189,6 +189,10 @@ thead th:not(.rh) .pbar .pbtns{flex-wrap:nowrap}
 thead th:not(.rh) .pbar{position:absolute;left:6px;right:6px;bottom:3px;margin:0;flex-wrap:nowrap}
 .resetbtn{margin-left:6px;border-color:var(--bad)!important;color:var(--bad)!important}
 a.pricelink{color:var(--val);text-decoration:underline dotted;text-decoration-color:var(--accent)}
+tr.sorted td{border-top:1.5px solid var(--sortline);border-bottom:1.5px solid var(--sortline)}
+tr.sorted td:not(.best):not(.ref){background:var(--sortbg)}
+tr.sorted td.rh{background:var(--sortbg)}
+tr.sorted td.rh .rhlab{color:var(--val)}
 </style>
 </head>
 <body>
@@ -245,7 +249,7 @@ const DEFS = {
   {k:"current",l:"Max input current",g:"Electrical",q:"current",b:"lo"},
   {k:"mttf",l:"MTTF",g:"Electrical",q:"time",b:"hi"},
   {k:"weight",l:"Weight",g:"Physical",q:"mass"},
-  {k:"afRpm",l:"Airflow / 1000 rpm",g:"Derived",q:"airflow",sfx:"/krpm",b:"hi",derived:true,note:"Max airflow ÷ max speed × 1000: how much air the blade design moves per revolution, independent of how fast the fan is allowed to spin. Rough: ignores pressure, noise and the system resistance the fan works against."},
+  {k:"afRpm",l:"Airflow / 1000 rpm",g:"Derived",q:"airflow",b:"hi",derived:true,note:"Max airflow ÷ max speed × 1000: how much air the blade design moves per revolution, independent of how fast the fan is allowed to spin. Rough: ignores pressure, noise and the system resistance the fan works against."},
   {k:"afW",l:"Airflow / rated W",g:"Derived",q:"airflow",sfx:"/W",b:"hi",derived:true,note:"Max airflow ÷ Noctua's rated max input power. Caveats: (1) rated power is a ceiling, not the measured draw at full speed; (2) fans with a lower max speed always look better, because power rises roughly with the cube of rpm while airflow rises linearly. Compare fans of similar max speed, or use Airflow / 1000 rpm."},
   {k:"prW",l:"Pressure / rated W",g:"Derived",q:"pressure",sfx:"/W",b:"hi",derived:true,note:"Max static pressure ÷ Noctua's rated max input power. Same caveats as Airflow / rated W: rated power is a ceiling, and slower fans look better because power rises much faster than pressure with rpm."},
   {k:"afArea",l:"Airflow per area",g:"Derived",q:"airflow",sfx:"/dm²",b:"hi",derived:true},
@@ -379,8 +383,8 @@ function derive(){
 const DEFAULT = {
   tab:"fans",
   units:{airflow:"m³/h",pressure:"mmH₂O",length:"mm",mass:"g",speed:"rpm",power:"W",current:"A",time:"d",noise:"dB(A)"},
-  layoutV:6, theme:"auto", pics:true, picH:108, imgs:{fans:{},coolers:{}}, roww:200, colw:135, showFilters:true, best:true, deltas:true,
-  fans:{pinned:[],ref:null,removed:[],hiddenRows:["current","afArea"],chips:{},ranges:{},q:"",sort:null},
+  layoutV:7, theme:"auto", pics:true, picH:108, imgs:{fans:{},coolers:{}}, roww:200, colw:135, showFilters:true, best:true, deltas:true,
+  fans:{pinned:[],ref:null,removed:[],hiddenRows:["current","afArea"],chips:{},ranges:{},q:"",sort:{k:"afRpm",dir:-1}},
   coolers:{pinned:[],ref:null,removed:[],hiddenRows:["weight"],chips:{status:["Current"]},ranges:{},q:"",sort:{k:"nspr",dir:-1}},
   edits:{fans:{},coolers:{}}
 };
@@ -392,6 +396,7 @@ for(const c of ["fans","coolers"]) S[c] = Object.assign(structuredClone(DEFAULT[
 /* compact defaults (v0.18): judged on what was SAVED, not on the merged state, which always carries DEFAULT.layoutV */
 if((SAVED.layoutV||1)<4){ S.colw=135; S.picH=108; }
 if((SAVED.layoutV||1)<6){ S.roww=200; S.layoutV=6; }
+if((SAVED.layoutV||1)<7){ S.fans.sort={k:"afRpm",dir:-1}; S.coolers.sort={k:"nspr",dir:-1}; S.layoutV=7; }  /* default sorts from v0.28 */
 S.units = Object.assign({}, DEFAULT.units, S.units||{});
 S.edits = Object.assign({fans:{},coolers:{}}, S.edits||{});
 S.imgs = Object.assign({fans:{},coolers:{}}, S.imgs||{});
@@ -612,7 +617,7 @@ function renderTable(){
       if(vals.length>1){ const m = d.b==="hi"?Math.max(...vals):Math.min(...vals); if(vals.some(v=>v!==m)) best=m; }
     }
     const sm = st.sort&&st.sort.k===d.k ? `<span class="sortmark">${st.sort.dir<0?"▼":"▲"}</span>`:"";
-    h += `<tr><td class="rh"><div class="rhwrap"><span class="rhlab${d.note?" hasnote":""}" data-sort="${d.k}"${d.note?` data-note="${esc(d.note==="@PRICE"?PRICE_NOTE:d.note)}"`:""} title="${esc(d.l)}${unitLabel(d)?" ("+esc(unitLabel(d))+")":""}${d.b?(d.b==="hi"?" · higher is better":" · lower is better"):""}">${d.l}${unitLabel(d)?` <span class="rhunit">(${esc(unitLabel(d))})</span>`:""}${d.b?` <span class="rhunit">${d.b==="hi"?"↑":"↓"}</span>`:""} ${sm}</span><span class="rhx" data-hide="${d.k}" title="Hide row">×</span></div></td>`;
+    h += `<tr class="${st.sort&&st.sort.k===d.k?"sorted":""}"><td class="rh"><div class="rhwrap"><span class="rhlab${d.note?" hasnote":""}" data-sort="${d.k}"${d.note?` data-note="${esc(d.note==="@PRICE"?PRICE_NOTE:d.note)}"`:""} title="${esc(d.l)}${unitLabel(d)?" ("+esc(unitLabel(d))+")":""}${d.b?(d.b==="hi"?" · higher is better":" · lower is better"):""}">${d.l}${unitLabel(d)?` <span class="rhunit">(${esc(unitLabel(d))})</span>`:""}${d.b?` <span class="rhunit">${d.b==="hi"?"↑":"↓"}</span>`:""} ${sm}</span><span class="rhx" data-hide="${d.k}" title="Hide row">×</span></div></td>`;
     cols.forEach((p,i)=>{
       const isPin=i<pinned.length, isRef=ref&&p.id===ref.id, v=eff(p,d.k);
       const edited = S.edits[cat][p.id] && d.k in S.edits[cat][p.id];
