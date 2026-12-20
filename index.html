@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Noctua comparator v0.22</title>
+<title>Noctua comparator v0.23</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>html,html[data-theme=light]{
   --bg:#f6f1ea; --panel:#fffdf9; --ink:#2b211b; --val:#1d1611; --muted:#6f5f52; --line:#e3d8cb;
@@ -242,8 +242,9 @@ const DEFS = {
   {k:"current",l:"Max input current",g:"Electrical",q:"current",b:"lo"},
   {k:"mttf",l:"MTTF",g:"Electrical",q:"time",b:"hi"},
   {k:"weight",l:"Weight",g:"Physical",q:"mass"},
-  {k:"afW",l:"Airflow per watt",g:"Derived",q:"airflow",sfx:"/W",b:"hi",derived:true},
-  {k:"prW",l:"Pressure per watt",g:"Derived",q:"pressure",sfx:"/W",b:"hi",derived:true},
+  {k:"afRpm",l:"Airflow / 1000 rpm",g:"Derived",q:"airflow",sfx:"/krpm",b:"hi",derived:true,note:"Max airflow ÷ max speed × 1000: how much air the blade design moves per revolution, independent of how fast the fan is allowed to spin. Rough: ignores pressure, noise and the system resistance the fan works against."},
+  {k:"afW",l:"Airflow / rated W",g:"Derived",q:"airflow",sfx:"/W",b:"hi",derived:true,note:"Max airflow ÷ Noctua's rated max input power. Caveats: (1) rated power is a ceiling, not the measured draw at full speed; (2) fans with a lower max speed always look better, because power rises roughly with the cube of rpm while airflow rises linearly. Compare fans of similar max speed, or use Airflow / 1000 rpm."},
+  {k:"prW",l:"Pressure / rated W",g:"Derived",q:"pressure",sfx:"/W",b:"hi",derived:true,note:"Max static pressure ÷ Noctua's rated max input power. Same caveats as Airflow / rated W: rated power is a ceiling, and slower fans look better because power rises much faster than pressure with rpm."},
   {k:"afArea",l:"Airflow per area",g:"Derived",q:"airflow",sfx:"/dm²",b:"hi",derived:true},
   {k:"status",l:"Status",g:"Data",t:"text"},
   {k:"src",l:"Data source",g:"Data",t:"text"},
@@ -353,6 +354,7 @@ function derive(){
   for(const f of DATA.fans){
     const p = eff(f,"power"), a = eff(f,"airflow"), pr = eff(f,"pressure"), s = eff(f,"size");
     f.afW = (a!=null && p) ? a/p : null;
+    const rm = eff(f,"rpmMax"); f.afRpm = (a!=null && rm) ? a/rm*1000 : null;
     f.prW = (pr!=null && p) ? pr/p : null;
     f.afArea = (a!=null && s) ? a/((s/100)*(s/100)) : null;
   }
@@ -600,7 +602,7 @@ function renderTable(){
       if(vals.length>1){ const m = d.b==="hi"?Math.max(...vals):Math.min(...vals); if(vals.some(v=>v!==m)) best=m; }
     }
     const sm = st.sort&&st.sort.k===d.k ? `<span class="sortmark">${st.sort.dir<0?"▼":"▲"}</span>`:"";
-    h += `<tr><td class="rh"><div class="rhwrap"><span class="rhlab" data-sort="${d.k}" title="${esc(d.l)}${unitLabel(d)?" ("+esc(unitLabel(d))+")":""}${d.b?(d.b==="hi"?" · higher is better":" · lower is better"):""}">${d.l}${unitLabel(d)?` <span class="rhunit">(${esc(unitLabel(d))})</span>`:""}${d.b?` <span class="rhunit">${d.b==="hi"?"↑":"↓"}</span>`:""} ${sm}</span><span class="rhx" data-hide="${d.k}" title="Hide row">×</span></div></td>`;
+    h += `<tr><td class="rh"><div class="rhwrap"><span class="rhlab${d.note?" hasnote":""}" data-sort="${d.k}"${d.note?` data-note="${esc(d.note)}"`:""} title="${esc(d.l)}${unitLabel(d)?" ("+esc(unitLabel(d))+")":""}${d.b?(d.b==="hi"?" · higher is better":" · lower is better"):""}">${d.l}${unitLabel(d)?` <span class="rhunit">(${esc(unitLabel(d))})</span>`:""}${d.b?` <span class="rhunit">${d.b==="hi"?"↑":"↓"}</span>`:""} ${sm}</span><span class="rhx" data-hide="${d.k}" title="Hide row">×</span></div></td>`;
     cols.forEach((p,i)=>{
       const isPin=i<pinned.length, isRef=ref&&p.id===ref.id, v=eff(p,d.k);
       const edited = S.edits[cat][p.id] && d.k in S.edits[cat][p.id];
