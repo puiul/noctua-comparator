@@ -20,6 +20,8 @@ Everything you change is kept in your browser's localStorage; **Full reset** cle
 
 ## Data
 
+Prices are the lowest Geizhals.at offer (Austria, EUR incl. VAT, excl. shipping) as found on **2026-12-20**; each price links to its Geizhals page for current offers.
+
 Every value was checked against the product's noctua.at specification page on **2026-12-20**; cooler NSPR scores come from [noctua.at/en/nspr](https://noctua.at/en/nspr). Specs can change, so check the linked noctua.at page before buying. Corrections are welcome as issues or pull requests (the data lives in the `DATA` object in `index.html`).
 
 ## Use offline
