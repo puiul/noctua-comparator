@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Noctua comparator v0.14</title>
+<title>Noctua comparator v0.15</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>html,html[data-theme=light]{
   --bg:#f6f1ea; --panel:#fffdf9; --ink:#2b211b; --val:#1d1611; --muted:#6f5f52; --line:#e3d8cb;
@@ -72,6 +72,10 @@ td.pic:hover .tile img{transform:scale(1.05)}
 .nopic.big{display:block;font-size:16px;color:#7a6a5d}
 .mnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:none;border-radius:8px;background:rgba(40,28,20,.55);color:#fff;font-size:34px;cursor:pointer}
 .mnav:hover{background:rgba(40,28,20,.8)} .mnav.l{left:10px} .mnav.r{right:10px}
+td.txt .hasnote.nw{white-space:nowrap;font-size:12px}
+.hasnote{text-decoration:underline dotted;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-color:var(--accent);cursor:help}
+#tip{position:fixed;z-index:300;max-width:360px;background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:8px;padding:8px 11px;font-size:12.5px;line-height:1.45;box-shadow:0 8px 24px var(--shadow);pointer-events:none;display:none;text-align:left;font-weight:400}
+#tip.on{display:block}
 .hint{font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:6px}
 .chip.on{background:var(--brown);color:var(--onacc);border-color:var(--brown)}
 .range{display:grid;grid-template-columns:1fr 1fr 44px;margin-bottom:6px!important;gap:4px;align-items:center;margin:3px 0}
@@ -110,7 +114,8 @@ td.best{background:var(--best);box-shadow:inset 4px 0 0 var(--bestbar)}
 td.best .v{font-size:15px}
 td.ref.best{background:var(--refbest);box-shadow:inset 0 0 0 2px var(--refring),inset 6px 0 0 var(--bestbar)}
 td.na{color:var(--na);text-align:right}
-td.edited .v{text-decoration:underline dotted var(--accent)}
+td.edited{background-image:linear-gradient(225deg,var(--accent) 6px,transparent 6px)}
+td.edited .v{font-style:italic}
 tr.grp td{background:var(--grpbg);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--grpink);position:sticky;left:0}
 tr.grp td.rh{z-index:5}
 .pname{font-weight:600;font-size:12.5px;line-height:1.25;word-break:break-word}
@@ -151,6 +156,7 @@ a{color:var(--accent)}
   <div class="tabs" id="tabs"></div>
   <div class="units" id="units"></div>
 </header>
+<div id="tip"></div>
 <div id="modal"><div id="mbody"></div></div>
 <main id="main">
   <aside id="filters"></aside>
@@ -199,6 +205,7 @@ const DEFS = {
   {k:"afW",l:"Airflow per watt",g:"Derived",q:"airflow",sfx:"/W",b:"hi",derived:true},
   {k:"prW",l:"Pressure per watt",g:"Derived",q:"pressure",sfx:"/W",b:"hi",derived:true},
   {k:"afArea",l:"Airflow per frame area",g:"Derived",q:"airflow",sfx:"/dm²",b:"hi",derived:true},
+  {k:"notes",l:"Notes",g:"General",t:"note"},
   {k:"status",l:"Status",g:"Data",t:"text"},
   {k:"src",l:"Data source",g:"Data",t:"text"},
   {k:"verified",l:"Last verified",g:"Data",t:"text"},
@@ -206,12 +213,14 @@ const DEFS = {
  ],
  coolers: [
   {k:"type",l:"Type",g:"General",t:"text"},
+  {k:"notes",l:"Notes",g:"General",t:"note"},
   {k:"nspr",l:"NSPR (Noctua rating)",g:"General",u:"pts",b:"hi"},
   {k:"sockets",l:"Sockets",g:"General",t:"tags"},
   {k:"variants",l:"Base variants",g:"General",t:"text"},
   {k:"warranty",l:"Warranty",g:"General",u:"years",b:"hi"},
   {k:"height",l:"Height (with fan, lowest config)",g:"Dimensions",q:"length",b:"lo"},
   {k:"heightAlt",l:"Height, fan on top",g:"Dimensions",q:"length",b:"lo"},
+  {k:"ramClear",l:"RAM clearance (stated)",g:"Dimensions",q:"length",b:"hi"},
   {k:"width",l:"Width (with fan)",g:"Dimensions",q:"length",b:"lo"},
   {k:"depth",l:"Depth (with fan)",g:"Dimensions",q:"length",b:"lo"},
   {k:"radSize",l:"Radiator size (form factor)",g:"Dimensions",q:"length"},
@@ -234,6 +243,10 @@ const DEFS = {
  ]
 };
 const DATA_VERIFIED = "2026-12-20";
+/* Hover notes, paraphrased from each noctua.at product description (2026-12-20). notes = [short, full]; other keys: full text for that cell. */
+const NOTES = {"d15g2": {"notes": ["3 base versions", "8 heatpipes (the NH-D15 has 6); the extra capacity matters most from about 250 W. Offset design clears the top PCIe x16 slot on most current boards. NM-SD1 screwdriver included."], "variants": "Three base-convexity versions: Standard (medium convexity, like other Noctua coolers), LBC (low base convexity) and HBC (high base convexity). Pick by CPU/IHS shape."}, "d15s": {"notes": ["2nd fan opt.", "Clears the top PCIe x16 slot on most µATX and ATX boards. A second fan (120 mm or round 140 mm) can be added on the front for dual-fan mode."], "ramClear": "Up to 65 mm per the overview; the feature list on the same page says 66 mm."}, "u12a": {"notes": ["no RAM overhang", "Does not overhang the RAM slots on listed sockets and stays clear of the top PCIe slot on most ATX / µATX boards. NT-H1 thermal paste included."]}, "u14s": {"notes": ["52 mm slim tower", "52 mm slim fin stack, single NF-A15 PWM. NT-H1 thermal paste included."]}, "d14": {"notes": ["discontinued", "Discontinued; Noctua names the NH-D15 as successor. Mounting kits may be needed for newer sockets."], "fans": "Box: NF-P14 PWM and NF-P12 PWM with Low-Noise Adaptors (spec page lists 3 fans: 2x NF-P14 + 1x NF-P12). Two are used at a time; the 120 mm NF-P12 can go on the RAM side for extra clearance.", "fanCount": "2 in use at a time, 3 in the box."}, "d12l": {"notes": ["no RAM overhang", "145 mm tall, 13 mm lower than the 158 mm 120 mm towers. Does not overhang the RAM slots on listed sockets. NF-A12x25r PWM with Low-Noise Adaptor."]}, "u12s": {"notes": ["AMD RAM ≤40 mm", "45 mm fin depth, no RAM overhang even with two fans. On some AMD boards that violate AMD's 96×114 mm keep-out zone, RAM height is limited to 40 mm."]}, "u12sr": {"notes": ["2nd fan kit opt.", "Optional NA-FK1 kit adds a second NF-P12 redux-1700 PWM with clips, pads, y-cable and Low-Noise Adaptors. 45 mm fin depth, no RAM overhang; clears the top PCIe slot on most ATX / µATX boards."]}, "c14s": {"notes": ["2 fan positions", "Fan under the fins: 115 mm total, suits many HTPC cases; whether it fits depends on the RAM slot layout and DIMM height. Fan on top of the fins: 142 mm, RAM modules up to 70 mm. Offset layout clears the top PCIe slot on most µATX / ATX boards."], "height": "115 mm with the fan under the fins; depends on RAM slot layout and DIMM height.", "heightAlt": "142 mm with the fan on top of the fins; RAM up to 70 mm.", "ramClear": "With the fan on top of the fins: RAM modules up to 70 mm."}, "l12sx77": {"notes": ["2 fan positions", "Default (fan below the fins, blowing up): 77 mm total, RAM clearance 44 mm. High-clearance mode (fan on top): 93 mm, clearance up to 56 mm for RAM and chipset coolers."], "height": "77 mm with the fan below the fins (default).", "heightAlt": "93 mm with the fan on top (high-clearance mode).", "ramClear": "44 mm in the default position; up to 56 mm with the fan on top."}, "l12s": {"notes": ["2 fan positions", "Low-profile mode (fan under the fins): 70 mm total, RAM heat-spreaders up to 35 mm. High-clearance mode (fan on top): 86 mm, RAM up to 48 mm. The fan can blow up or down."], "height": "70 mm in low-profile mode (fan under the fins).", "heightAlt": "86 mm in high-clearance mode (fan on top).", "ramClear": "35 mm in low-profile mode; up to 48 mm with the fan on top."}, "u9s": {"notes": ["2nd fan opt.", "95×95 mm footprint clears RAM and PCIe slots on Intel and most AMD boards. A second NF-A9 can be added for dual-fan mode."]}, "d9l": {"notes": ["AMD RAM ≤30 mm", "110 mm (3U), 15 mm lower than the NH-U9S. On some AMD boards RAM is limited to 30 mm. Full PCIe compatibility on ATX, µATX and ITX. A second NF-A9 can be added."]}, "l9x65": {"notes": ["4 heatpipes", "65 mm with 4 heatpipes (the 37 mm NH-L9 versions have 2). Full PCIe compatibility on ITX."]}, "l9a5": {"notes": ["23 + 14 mm", "37 mm = 23 mm heatsink + 14 mm NF-A9x14 fan. 100% RAM and ITX PCIe compatibility."]}, "l9a4": {"notes": ["NA-FD1 duct opt.", "37 mm = 23 mm heatsink + 14 mm NF-A9x14 fan. Fits AMD's keep-out zone (100% RAM compatibility); full PCIe compatibility on mini-ITX. Optional NA-FD1 fan duct kit."]}, "l9i17": {"notes": ["NA-FD1 duct opt.", "37 mm = 23 mm heatsink + 14 mm NF-A9x14 fan. 95×95 mm footprint: no RAM overhang, full PCIe compatibility on mini-ITX. Optional NA-FD1 fan duct kit."]}, "l9i": {"notes": ["NA-FD1 duct opt.", "37 mm = 23 mm heatsink + 14 mm NF-A9x14 fan. 95×95 mm footprint: no RAM overhang, full PCIe compatibility on mini-ITX. Optional NA-FD1 fan duct kit."]}, "p1": {"notes": ["needs airy case", "Passive cooler: needs a case with good natural convection. Noctua gives no numeric TDP limit. Optional NF-A12x25 LS-PWM fan for semi-passive use."]}, "p1fan": {"notes": ["fan sold sep.", "NH-P1 with the optional NF-A12x25 LS-PWM fan (sold separately), for semi-passive use or extra headroom."]}, "lc142": {"notes": ["3 pump modes", "Pump modes Quiet / Balanced / Manual; NL-PNA1 pump noise absorber. Optional NL-ACF1 auxiliary fan (sold separately) replaces the faceplate. SecuFirm2+ mounting; NT-H2 paste included."]}, "lc136": {"notes": ["3 pump modes", "Pump modes Quiet / Balanced / Manual; NL-PNA1 pump noise absorber with three-layer soundproofing. Optional NL-ACF1 auxiliary fan (sold separately) replaces the faceplate."]}, "lc124": {"notes": ["3 pump modes", "Pump modes Quiet / Balanced / Manual; NL-PNA1 pump noise absorber. Optional NL-ACF1 auxiliary fan (sold separately) replaces the faceplate."]}, "a12x25g2": {"notes": ["LNA → 1500 rpm", "All-round: case, heatsinks and radiators. Low-Noise Adaptor lowers max speed from 1800 to 1500 rpm. Also sold as LS-PWM and as Sx2-PP (push/pull pair)."]}, "a14x25g2": {"notes": ["LNA → 1250 rpm", "All-round: case, heatsinks and radiators. Low-Noise Adaptor lowers max speed from 1500 to 1250 rpm. 0.7 mm tip clearance between blades and frame."]}, "a14x25rg2": {"notes": ["LNA → 1250 rpm", "Round frame for CPU coolers (NH-D15 / NH-U14S series) and radiators. Low-Noise Adaptor lowers max speed from 1500 to 1250 rpm. Sx2-PP set for push/pull."]}, "a12x25": {"notes": ["LNA → 1700 rpm", "Case cooling and high-pressure uses (heatsinks, radiators). Low-Noise Adaptor lowers max speed from 2000 to 1700 rpm."]}, "a12x15": {"notes": ["15 mm slim", "For low-profile CPU coolers and radiators in tight cases."]}, "a14": {"notes": ["LNA → 1200 rpm", "Square 140 mm frame for radiators, heatsinks or as a case fan. Low-Noise Adaptor lowers max speed from 1500 to 1200 rpm."]}, "a15": {"notes": ["for coolers", "Round-frame 140 mm fan with 120 mm mounting holes, made for CPU coolers such as the NH-D15(S) and NH-U14S. Low-Noise Adaptor included."]}, "f12": {"notes": ["Focused Flow", "Focused Flow frame with 11 stator guide vanes for heatsinks and radiators. Also as 5 V and 5 V PWM, and chromax.black.swap."]}, "s12a": {"notes": ["LNA → 900 rpm", "Quiet case fan (also works on heatsinks and radiators). Low-Noise Adaptor lowers max speed from 1200 to 900 rpm. FLX and ULN versions exist."]}, "p12r": {"notes": ["for pressure", "For pressure-demanding uses: CPU coolers and radiators. SSO bearing."]}, "p14sr": {"notes": ["4 speed versions", "Case, radiator and CPU cooling; square 140 mm frame with 124.5 mm holes. Also 900, 1200 and 1200 PWM versions, and the round NF-P14r 1500 PWM."]}, "a9": {"notes": ["LNA → 1550 rpm", "For 92 mm CPU coolers and compact cases. Low-Noise Adaptor lowers max speed from 2000 to 1550 rpm."]}, "a9x14": {"notes": ["slim · LNA", "For low-profile CPU coolers, HTPC and ITX builds. Low-Noise Adaptor and modular cabling included."]}, "a8": {"notes": ["LNA → 1750 rpm", "For HTPC, ITX and small form factor cases. Low-Noise Adaptor lowers max speed from 2200 to 1750 rpm."]}, "a6x25": {"notes": ["LNA → 2300 rpm", "Replacement for 60 mm fans. Low-Noise Adaptor lowers max speed from 3000 to 2300 rpm. FLX, 5 V PWM and 5 V versions exist."]}, "a4x20": {"notes": ["LNA + OmniJoin", "For 1U and high-resistance setups or as a 40 mm replacement. Low-Noise Adaptor and OmniJoin set (for proprietary headers) included. FLX, 5 V PWM and 5 V versions."]}, "a4x10": {"notes": ["LNA + OmniJoin", "Replacement for 40 mm PWM fans. Low-Noise Adaptor and OmniJoin set (for proprietary headers) included."]}, "a20": {"notes": ["check case fit", "200×30 mm case fan (intake, side panel or exhaust); check case compatibility. FLX, 5 V PWM and 5 V versions."], "mount": "Three hole patterns: 154 × 154 mm, 170 × 170 mm and 110 × 180 mm."}, "a14ippc": {"notes": ["IP52 industrial", "Heavy-duty industrial fan, not meant for low-noise PCs. IP52 water and dust protection (varnished motor and PCB). 2000 rpm, IP67 and 24 V versions exist."]}, "f12ippc": {"notes": ["IP52 industrial", "Heavy-duty industrial fan, about twice the speed of the retail NF-F12. IP52 water and dust protection. 2000 rpm, 2000 IP67 and 24 V versions exist."]}};
+function noteOf(id,k){ const n=NOTES[id]; if(!n||!(k in n)) return null; return Array.isArray(n[k])? n[k][1] : n[k]; }
+const noteAttr=(id,k)=>{ const t=noteOf(id,k); return t? ` data-note="${esc(t)}"` : ""; };
 
 /* ---------- Data ----------
  src "noctua.at" = checked against noctua.at on 2026-12-20; "memory" = compiled without per-value check: verify before buying.
@@ -268,27 +281,27 @@ const DATA = {
   {id:"lc142",name:"NL-LC1-42",type:"AIO",radSize:420,nspr:268,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700"],radLen:459.5,radThick:59,tube:450,fans:"3x NF-A14x25 G2 PWM",fanCount:3,fanSize:140,pump:3400,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nl-lc1-42")},
   {id:"lc136",name:"NL-LC1-36",type:"AIO",radSize:360,nspr:248,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700"],radLen:399.5,radThick:59,tube:410,fans:"3x NF-A12x25 G2 PWM",fanCount:3,fanSize:120,pump:3400,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nl-lc1-36")},
   {id:"lc124",name:"NL-LC1-24",type:"AIO",radSize:240,nspr:210,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700"],radLen:279.5,radThick:59,tube:400,fans:"2x NF-A12x25 G2 PWM",fanCount:2,fanSize:120,pump:3400,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nl-lc1-24")},
-  {id:"d15g2",name:"NH-D15 G2",type:"Dual tower",nspr:228,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:168,width:150,depth:152,weightF:1525,weight:1180,heatpipes:8,fans:"2x NF-A14x25r G2 PWM",fanCount:2,fanSize:140,warranty:6,variants:"standard / LBC / HBC base",status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-d15-g2")},
+  {id:"d15g2",name:"NH-D15 G2",type:"Dual tower",nspr:228,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:168,width:150,depth:152,weightF:1525,weight:1180,heatpipes:8,fans:"2x NF-A14x25r G2 PWM",fanCount:2,fanSize:140,warranty:6,variants:"Std / LBC / HBC",status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-d15-g2")},
   {id:"d15",name:"NH-D15",type:"Dual tower",nspr:183,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:168,width:150,depth:161,weightF:1320,weight:980,heatpipes:6,fans:"2x NF-A15 PWM",fanCount:2,fanSize:140,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-d15")},
-  {id:"d15s",name:"NH-D15S",type:"Dual tower, single fan",nspr:167,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:160,width:150,depth:135,weightF:1150,weight:964,heatpipes:6,fans:"1x NF-A15 PWM",fanCount:1,fanSize:140,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-d15s")},
+  {id:"d15s",name:"NH-D15S",type:"Dual tower, single fan",nspr:167,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:160,width:150,depth:135,weightF:1150,weight:964,ramClear:65,heatpipes:6,fans:"1x NF-A15 PWM",fanCount:1,fanSize:140,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-d15s")},
   {id:"u12a",name:"NH-U12A",type:"Single tower",nspr:169,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:158,width:125,depth:112,weightF:1220,weight:760,heatpipes:7,fans:"2x NF-A12x25 PWM",fanCount:2,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-u12a")},
   {id:"u14s",name:"NH-U14S",type:"Single tower",nspr:162,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:165,width:150,depth:111,weightF:935,weight:770,heatpipes:6,fans:"1x NF-A15 PWM",fanCount:1,fanSize:140,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-u14s")},
-  {id:"d14",name:"NH-D14",type:"Dual tower",nspr:161,sockets:["AM5","AM4","LGA1200","LGA115x","LGA20xx","AM2/AM3/FM (legacy)"],height:160,width:140,depth:158,weightF:1240,weight:912,heatpipes:6,fans:"2x NF-P14 + 1x NF-P12 in box; 2 used at a time (NF-P12 option above RAM for clearance)",fanCount:2,fanSize:140,warranty:6,status:"Discontinued",src:"noctua.at",verified:"2026-12-20",url:U("nh-d14")},
+  {id:"d14",name:"NH-D14",type:"Dual tower",nspr:161,sockets:["AM5","AM4","LGA1200","LGA115x","LGA20xx","AM2/AM3/FM (legacy)"],height:160,width:140,depth:158,weightF:1240,weight:912,heatpipes:6,fans:"2x NF-P14 + NF-P12",fanCount:2,fanSize:140,warranty:6,status:"Discontinued",src:"noctua.at",verified:"2026-12-20",url:U("nh-d14")},
   {id:"d12l",name:"NH-D12L",type:"Low dual tower",nspr:148,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:145,width:125,depth:113,weightF:890,weight:700,heatpipes:5,fans:"1x NF-A12x25r PWM",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-d12l")},
   {id:"u12s",name:"NH-U12S",type:"Single tower",nspr:129,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:158,width:125,depth:71,weightF:755,weight:580,heatpipes:5,fans:"1x NF-F12 PWM",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-u12s")},
   {id:"u12sr",name:"NH-U12S redux",type:"Single tower",nspr:129,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:158,width:125,depth:71,weightF:710,weight:550,heatpipes:4,fans:"1x NF-P12 redux-1700 PWM",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-u12s-redux")},
-  {id:"c14s",name:"NH-C14S",type:"Top-flow",nspr:119,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:142,width:140,depth:163,weightF:1015,weight:786,heatpipes:6,fans:"1x NF-A14 PWM",fanCount:1,fanSize:140,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-c14s")},
-  {id:"l12sx77",name:"NH-L12Sx77",type:"Low-profile",nspr:100,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:77,heightAlt:93,width:128,depth:131,weightF:520,weight:410,heatpipes:6,fans:"1x NF-A12x15 PWM",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l12sx77")},
+  {id:"c14s",name:"NH-C14S",type:"Top-flow",nspr:119,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:115,heightAlt:142,width:140,depth:163,weightF:1015,weight:786,ramClear:70,heatpipes:6,fans:"1x NF-A14 PWM",fanCount:1,fanSize:140,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-c14s")},
+  {id:"l12sx77",name:"NH-L12Sx77",type:"Low-profile",nspr:100,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:77,heightAlt:93,width:128,depth:131,weightF:520,weight:410,ramClear:44,heatpipes:6,fans:"1x NF-A12x15 PWM",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l12sx77")},
   {id:"u9s",name:"NH-U9S",type:"Single tower",nspr:93,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:125,width:95,depth:93.5,weightF:618,weight:512,heatpipes:5,fans:"1x NF-A9 PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-u9s")},
   {id:"d9l",name:"NH-D9L",type:"Low dual tower",nspr:88,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:110,width:95,depth:95,weightF:531,weight:428,heatpipes:4,fans:"1x NF-A9 PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-d9l")},
-  {id:"l12s",name:"NH-L12S",type:"Low-profile",nspr:88,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:70,heightAlt:86,width:128,depth:146,weightF:520,weight:390,heatpipes:4,fans:"1x NF-A12x15 PWM",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l12s")},
+  {id:"l12s",name:"NH-L12S",type:"Low-profile",nspr:88,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:70,heightAlt:86,width:128,depth:146,weightF:520,weight:390,ramClear:35,heatpipes:4,fans:"1x NF-A12x15 PWM",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l12s")},
   {id:"l9x65",name:"NH-L9x65",type:"Low-profile",nspr:67,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x"],height:65,width:95,depth:95,weightF:415,weight:345,heatpipes:4,fans:"1x NF-A9x14 PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l9x65")},
   {id:"l9a5",name:"NH-L9a-AM5",type:"Low-profile",nspr:61,sockets:["AM5"],height:37,width:114,depth:92,weightF:460,weight:390,heatpipes:2,fans:"1x NF-A9x14 PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l9a-am5")},
   {id:"l9a4",name:"NH-L9a-AM4",type:"Low-profile",nspr:61,sockets:["AM4"],height:37,width:114,depth:92,weightF:460,weight:390,heatpipes:2,fans:"1x NF-A9x14 HS-PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l9a-am4")},
   {id:"l9i17",name:"NH-L9i-17xx",type:"Low-profile",nspr:59,sockets:["LGA1954","LGA1851","LGA1700"],height:37,width:95,depth:95,weightF:415,weight:345,heatpipes:2,fans:"1x NF-A9x14 PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l9i-17xx")},
   {id:"l9i",name:"NH-L9i",type:"Low-profile",nspr:59,sockets:["LGA1200","LGA115x"],height:37,width:95,depth:92,weightF:405,weight:335,heatpipes:2,fans:"1x NF-A9x14 PWM",fanCount:1,fanSize:92,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-l9i")},
   {id:"p1",name:"NH-P1",type:"Passive (fanless)",nspr:42,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x","LGA20xx","AM2/AM3/FM (legacy)"],height:158,width:154,depth:152,weightF:1180,weight:1180,heatpipes:6,fans:"None",fanCount:0,fanSize:null,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-p1")},
-  {id:"p1fan",name:"NH-P1 + NF-A12x25 LS-PWM",type:"Semi-passive",nspr:89,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x","LGA20xx","AM2/AM3/FM (legacy)"],height:158,width:154,depth:152,weightF:null,weight:1180,heatpipes:6,fans:"1x NF-A12x25 LS-PWM (sold separately)",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-p1")},
+  {id:"p1fan",name:"NH-P1 + NF-A12x25 LS-PWM",type:"Semi-passive",nspr:89,sockets:["AM5","AM4","LGA1954","LGA1851","LGA1700","LGA1200","LGA115x","LGA20xx","AM2/AM3/FM (legacy)"],height:158,width:154,depth:152,weightF:null,weight:1180,heatpipes:6,fans:"NF-A12x25 LS-PWM (opt.)",fanCount:1,fanSize:120,warranty:6,status:"Current",src:"noctua.at",verified:"2026-12-20",url:U("nh-p1")},
  ]
 };
 
@@ -352,7 +365,7 @@ const FILTERS = {
   fans:{chips:[["size","Frame size","length"],["thick","Thickness","length"],["frame","Frame shape"],["line","Series"],["bearing","Bearing"],["src","Data source"]],
         ranges:["airflow","pressure","noise","rpmMax","power"]},
   coolers:{chips:[["type","Type"],["sockets","Socket (all selected)"],["fanSize","Fan size","length"],["radSize","Radiator size","length"],["fanCount","Fan count (in use)"],["status","Status"],["src","Data source"]],
-        ranges:["nspr","height","width","weightF","radLen","tube"]}
+        ranges:["nspr","height","width","weightF","ramClear","radLen","tube"]}
 };
 function chipVals(cat,k){
   const set=new Set();
@@ -526,7 +539,7 @@ function renderTable(){
     const src = String(eff(p,"src")||""), mem = src==="memory";
     h += `<th class="${isPin?"pin":""} ${isRef?"ref":""}" style="${isPin?pinLeft(i):""}">
       <div class="pname"><a href="${p.url}" target="_blank" rel="noopener">${esc(p.name)}</a></div>
-      <div class="pmeta">${mem?'<span class="badge b-mem">unverified</span>':'<span class="badge b-ver" title="checked against noctua.at on ${esc(eff(p,"verified")||"")}">noctua.at ✓ ${esc(eff(p,"verified")||"")}</span>'}${/Discontinued/.test(p.status)?'<span class="badge b-disc">disc.</span>':""}${isPin && !passes(cat,p)?'<span class="badge b-filt">fails filter</span>':""}</div>
+      <div class="pmeta">${mem?'<span class="badge b-mem">unverified</span>':`<span class="badge b-ver" title="checked against noctua.at on ${esc(eff(p,"verified")||"")}">noctua.at ✓ ${esc(eff(p,"verified")||"")}</span>`}${/Discontinued/.test(p.status)?'<span class="badge b-disc">disc.</span>':""}${isPin && !passes(cat,p)?'<span class="badge b-filt">fails filter</span>':""}</div>
       <div class="pbtns"><button class="btn small ${isPin?"on":""}" data-pin="${p.id}" title="Pin column to the left">${isPin?"Unpin":"Pin"}</button><button class="btn small ${isRef?"on":""}" data-ref="${p.id}" title="Compare others against this">Ref</button><button class="btn small" data-rm="${p.id}" title="Remove column">×</button></div></th>`;
   });
   h += `</tr></thead><tbody>`;
@@ -553,10 +566,13 @@ function renderTable(){
       const mem = String(eff(p,"src"))==="memory";
       const style = isPin?pinLeft(i):"";
       let cls = [isPin?"pin":"", isRef?"ref":"", edited?"edited":"", mem&&!d.derived?"mem":""];
+      if(d.t==="note"){ const n=(NOTES[p.id]||{}).notes; h += n ? `<td class="txt ${cls.join(" ")}" style="${style}"><span class="v hasnote nw" data-note="${esc(n[1])}">${esc(n[0])}</span></td>` : `<td class="${cls.join(" ")} na" style="${style}">–</td>`; return; }
       if(v==null || (Array.isArray(v)&&!v.length)){ h += `<td class="${cls.join(" ")} na" style="${style}" data-ed="${p.id}|${d.k}">–</td>`; return; }
       if(d.t==="link"){ h += `<td class="txt ${cls.join(" ")}" style="${style}"><a href="${v}" target="_blank" rel="noopener">noctua.at</a></td>`; return; }
-      if(d.t==="tags"){ h += `<td class="txt ${cls.join(" ")}" style="${style}">${v.map(esc).join(", ")}</td>`; return; }
-      if(d.t==="text"){ h += `<td class="txt ${cls.join(" ")}" style="${style}" data-ed="${p.id}|${d.k}"><span class="v">${esc(v)}</span></td>`; return; }
+      if(d.t==="tags"){ const amd=v.filter(x=>/^AM|FM/.test(x)), intel=v.filter(x=>/^LGA/.test(x));
+        const short = `${amd.length?amd.slice(0,2).join(" ")+(amd.length>2?" +"+(amd.length-2):""):""}${amd.length&&intel.length?" · ":""}${intel.length?(intel.length>1?intel.length+" LGA":intel[0]):""}`;
+        h += `<td class="txt ${cls.join(" ")}" style="${style}"><span class="v hasnote nw" data-note="${esc(v.join(", "))}">${esc(short)}</span></td>`; return; }
+      if(d.t==="text"){ const na=noteAttr(p.id,d.k); h += `<td class="txt ${cls.join(" ")}" style="${style}" data-ed="${p.id}|${d.k}"><span class="v${na?" hasnote":""}"${na}>${esc(v)}</span></td>`; return; }
       if(best!=null && v===best) cls.push("best");
       let delta="";
       if(S.deltas && ref && !isRef){ const rv=eff(ref,d.k);
@@ -565,7 +581,7 @@ function renderTable(){
         else if(rv!=null && rv!==0){ const pc=(v-rv)/Math.abs(rv)*100; const good = d.b? (d.b==="hi"?pc>0:pc<0) : null;
           const c = Math.abs(pc)<0.05?"eq": good===null?"eq": good?"up":"dn";
           delta= c==="eq"&&Math.abs(pc)<0.05 ? `<span class="delta eq">=</span>` : `<span class="delta ${c}">${pc>0?"+":""}${pc.toFixed(Math.abs(pc)<10?1:0)} %</span>`; } }
-      h += `<td class="${cls.join(" ")}" style="${style}" ${d.derived?"":`data-ed="${p.id}|${d.k}"`} title="${esc(p.name)} · ${esc(d.l)}"><span class="v">${fmt(toDisp(d,v))}</span>${delta}</td>`;
+      h += `<td class="${cls.join(" ")}" style="${style}" ${d.derived?"":`data-ed="${p.id}|${d.k}"`} title="${esc(p.name)} · ${esc(d.l)}"><span class="v${noteOf(p.id,d.k)?" hasnote":""}"${noteAttr(p.id,d.k)}>${fmt(toDisp(d,v))}</span>${delta}</td>`;
     });
     h += `</tr>`;
   }
@@ -602,7 +618,7 @@ function editCell(td){
 }
 function renderFoot(){
   $("hdate").textContent = "data verified "+DATA_VERIFIED;
-  $("foot").innerHTML = `<div class="legend"><span><span class="sw" style="background:var(--best);box-shadow:inset 3px 0 0 var(--bestbar)"></span>best in row (among shown)</span><span><span class="sw" style="background:var(--refbg);box-shadow:inset 0 0 0 2px var(--refring)"></span>reference</span><span><span class="sw" style="background:var(--pinbg)"></span>pinned</span><span><span class="badge b-ver">noctua.at</span> every value checked against the product's noctua.at spec page on ${DATA_VERIFIED}</span><span><u style="text-decoration:dotted underline">dotted</u> = your edit</span></div>
+  $("foot").innerHTML = `<div class="legend"><span><span class="sw" style="background:var(--best);box-shadow:inset 3px 0 0 var(--bestbar)"></span>best in row (among shown)</span><span><span class="sw" style="background:var(--refbg);box-shadow:inset 0 0 0 2px var(--refring)"></span>reference</span><span><span class="sw" style="background:var(--pinbg)"></span>pinned</span><span><span class="badge b-ver">noctua.at</span> every value checked against the product's noctua.at spec page on ${DATA_VERIFIED}</span><span><i>italic</i> with a corner mark = your edit</span><span><span class="hasnote">dotted underline</span> = hover for details</span></div>
   <b>Unofficial tool, not affiliated with or endorsed by Noctua.</b> Noctua and product names are trademarks of Noctua; pictures load from cdn.noctua.at and remain Noctua's. Data last verified ${DATA_VERIFIED}; specs can change, so check the linked noctua.at page before buying.
   Noise: dB(A) as published; "≈ sone" is an approximation (sone = 2^((dB(A) − 40)/10), treating dB(A) as phon), and noise differences vs the reference are shown as absolute differences, not %. Low-profile coolers that can take the fan under the fins (NH-L12S, NH-L12Sx77) list their low-profile height (70 / 77 mm) as height, and the fan-on-top height separately. Speed at 20% PWM is the figure Noctua states for 20% duty cycle. NSPR values for all coolers are from noctua.at/en/nspr. "Fails filter" marks a pinned column that the current filters would otherwise hide. Settings, pins and edits are saved in this browser (localStorage) where available.`;
 }
@@ -644,6 +660,16 @@ function drawModal(){
 document.addEventListener("keydown",e=>{ if(!MID) return; if(e.target.tagName==="INPUT") { if(e.key==="Escape") closeModal(); return; }
   if(e.key==="Escape") closeModal(); if(e.key==="ArrowLeft") stepModal(-1); if(e.key==="ArrowRight") stepModal(1); });
 $("modal").onclick=e=>{ if(e.target.id==="modal") closeModal(); };
+
+/* ---------- Hover balloon for dotted-underlined cells ---------- */
+document.addEventListener("mouseover",e=>{ const t=e.target.closest("[data-note]"); const tip=$("tip");
+  if(!t){ tip.classList.remove("on"); return; }
+  tip.textContent=t.dataset.note; tip.classList.add("on");
+  const r=t.getBoundingClientRect(), w=tip.offsetWidth, hgt=tip.offsetHeight;
+  let x=Math.min(window.innerWidth-w-8, Math.max(8, r.left+r.width/2-w/2)), y=r.bottom+8;
+  if(y+hgt>window.innerHeight-8) y=r.top-hgt-8;
+  tip.style.left=x+"px"; tip.style.top=y+"px"; });
+document.addEventListener("scroll",()=>$("tip").classList.remove("on"),true);
 
 render();
 </script>
