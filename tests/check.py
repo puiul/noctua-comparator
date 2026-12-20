@@ -28,6 +28,10 @@ async def main():
         await pg.goto(PAGE)
         await pg.wait_for_timeout(300)
 
+        # default fan view: 12 V, 4-pin PWM, current only (v0.35)
+        on = await pg.evaluate("[...document.querySelectorAll('#filters .chip.on')].map(c=>c.dataset.k+'='+c.dataset.v).sort().join(',')")
+        check(on == "conn=4-pin PWM,status=Current,volt=12", f"fans: default filter is 12 V PWM current ({on})")
+
         for tab in ("fans", "coolers"):
             await pg.click(f'[data-tab="{tab}"]')
             await pg.click(".clrAll")

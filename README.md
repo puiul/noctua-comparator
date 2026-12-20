@@ -8,7 +8,7 @@ A single-file, offline-capable comparator for Noctua fans and CPU coolers.
 
 ## What it does
 
-- Two tabs: **Fans** (34) and **CPU coolers** (36, including the NL-LC1 AIOs), counting each chromax.black version as its own model. An Edition filter (Standard, chromax.black, chromax.black.swap, redux, industrialPPC) hides either set.
+- Two tabs: **Fans** (119, of which the default view shows the current 12 V 4-pin PWM ones) and **CPU coolers** (36, including the NL-LC1 AIOs), counting each chromax.black version as its own model. An Edition filter (Standard, chromax.black, chromax.black.swap, redux, industrialPPC) hides either set.
 - Products are columns, attributes are rows. Pin columns, set a **reference** model (others show % difference), remove and re-add columns, hide rows.
 - Filters: chips (1st click include, 2nd **NOT**, 3rd clear), min/max ranges with NOT, and "ignore blank".
 - Unit conversion: airflow (m³/h, CFM, L/s, m³/min, m³/s), pressure (mmH₂O, Pa, mbar, inH₂O), length, mass, rotational speed, power, current, lifetime, and noise in dB(A) or ≈ sone.
