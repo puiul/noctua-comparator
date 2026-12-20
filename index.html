@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Noctua comparator v0.24</title>
+<title>Noctua comparator v0.25</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>html,html[data-theme=light]{
   --bg:#f6f1ea; --panel:#fffdf9; --ink:#2b211b; --val:#1d1611; --muted:#6f5f52; --line:#e3d8cb;
@@ -352,8 +352,8 @@ const DATA = {
  ]
 };
 
-/* ---------- Pictures: cdn.noctua.at file names, each confirmed to load on 2026-12-20. Missing ones: add your own (URL or file). ---------- */
-const IMG = {"a12x25g2": "noctua_nf_a12x25_g2_1.jpg", "a14x25g2": "noctua_nf_a14x25_g2_1.jpg", "a14x25rg2": "nf_a14x25r_g2_pwm_1.jpg", "a12x25": "nf_a12x25_1.jpg", "a12x15": "NF-A12x15.jpg", "a14": "nf_a14_1.jpg", "a15": "noctua_nf_a15_pwm_1.jpg", "f12": "nf_f12_1.jpg", "s12a": "noctua_nf_s12a_1.jpg", "p12r": "nf_p12_redux_1.jpg", "b9r": "noctua_nf_b9_redux_1600.jpg", "a9": "nf_a9_1.jpg", "a9x14": "noctua_nf_a9x14_pwm_1.jpg", "a8": "nf_a8_1.jpg", "a6x25": "noctua_nf_a6x25_1.jpg", "a4x20": "noctua_nf_a4x20_1.jpg", "a4x10": "nf_a4x10_1.jpg", "a20": "noctua_nf_a20_1.jpg", "d15g2": "nh_d15_g2_1.jpg", "d15": "nh_d15_1.jpg", "d15s": "noctua_nh_d15s_1.jpg", "u12a": "noctua_nh_u12a_1.jpg", "u14s": "noctua_nh_u14s_1.jpg", "d14": "noctua_nh_d14_1.jpg", "d12l": "nh_d12l_1.jpg", "u12s": "noctua_nh_u12s_1.jpg", "u12sr": "nh_u12s_redux_1.jpg", "c14s": "noctua_nh_c14s_1.jpg", "l12sx77": "NH-L12Sx77.jpg", "u9s": "noctua_nh_u9s_1.jpg", "d9l": "noctua_nh_d9l_1.jpg", "l12s": "noctua_nh_l12s_1.jpg", "l9a5": "nh_l9a_am5_1.jpg", "l9a4": "nh_l9a_am4_1.jpg", "l9i17": "nh_l9i_17xx_1.jpg", "l9i": "nh_l9i_1.jpg", "p1": "nh_p1_1.jpg", "p1fan": "nh_p1_1.jpg"};
+/* ---------- Pictures: each product page's main image (og:image; NL-LC1: the gallery PNG), read from noctua.at and confirmed to load on 2026-12-20. ---------- */
+const IMG = {"a12x25g2": "noctua_nf_a12x25_g2_1.jpg", "a14x25g2": "noctua_nf_a14x25_g2_1.jpg", "a14x25rg2": "nf_a14x25r_g2_pwm_1.jpg", "a12x25": "nf_a12x25_1.jpg", "a12x15": "noctua_nf_a12_15_2.jpg", "a14": "nf_a14_1.jpg", "a15": "noctua_nf_a15_pwm_1.jpg", "f12": "nf_f12_1.jpg", "s12a": "noctua_nf_s12a_1.jpg", "p12r": "nf_p12_redux_1.jpg", "p14sr": "noctua_nf_p14s_3.jpg", "b9r": "noctua_nf_b9_redux_1.jpg", "a9": "nf_a9_1.jpg", "a9x14": "noctua_nf_a9x14_pwm_3.jpg", "a8": "nf_a8_1.jpg", "a6x25": "noctua_nf_a6x25_1.jpg", "a4x20": "noctua_nf_a4x20_3.jpg", "a4x10": "nf_a4x10_1.jpg", "a20": "noctua_nf_a20_1.jpg", "a14ippc": "nf_a14_ippc_1.jpg", "f12ippc": "nf_f12_inudstrialPPC_1.jpg", "lc142": "3abdec28/NL-LC1-42.png", "lc136": "02ef2e75/NL-LC1-36.png", "lc124": "2bb4c8e0/NL-LC1-24.png", "d15g2": "nh_d15_g2_1.jpg", "d15": "nh_d15_1.jpg", "d15s": "noctua_nh_d15s_1.jpg", "u12a": "noctua_nh_u12a_1.jpg", "u14s": "noctua_nh_u14s_1.jpg", "d14": "noctua_nh_d14_1.jpg", "d12l": "nh_d12l_1.jpg", "u12s": "noctua_nh_u12s_1.jpg", "u12sr": "nh_u12s_redux_1.jpg", "c14s": "noctua_nh_c14s_1.jpg", "l12sx77": "noctua_nh_l12s_x_77_2.jpg", "u9s": "noctua_nh_u9s_1.jpg", "d9l": "noctua_nh_d9l_1.jpg", "l12s": "noctua_nh_l12s_1.jpg", "l9x65": "noctua_nh_l9x65_1.jpg", "l9a5": "nh_l9a_am5_1.jpg", "l9a4": "nh_l9a_am4_1.jpg", "l9i17": "nh_l9i_17xx_1.jpg", "l9i": "nh_l9i_1.jpg", "p1": "nh_p1_1.jpg", "p1fan": "nh_p1_1.jpg"};
 function picOf(cat,id){ const o=(S.imgs&&S.imgs[cat]||{})[id]; if(o) return o; return IMG[id] ? "https://cdn.noctua.at/media/"+IMG[id] : null; }
 
 /* ---------- Derived values ---------- */
