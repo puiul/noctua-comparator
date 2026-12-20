@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Noctua comparator v0.20</title>
+<title>Noctua comparator v0.21</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>html,html[data-theme=light]{
   --bg:#f6f1ea; --panel:#fffdf9; --ink:#2b211b; --val:#1d1611; --muted:#6f5f52; --line:#e3d8cb;
@@ -256,7 +256,7 @@ const DEFS = {
   {k:"sockets",l:"Sockets",g:"General",t:"tags"},
   {k:"variants",l:"Base variants",g:"General",t:"text"},
   {k:"warranty",l:"Warranty",g:"General",u:"years",b:"hi"},
-  {k:"height",l:"Height (with fan, lowest config)",g:"Dimensions",q:"length",b:"lo"},
+  {k:"height",l:"Height, lowest config",g:"Dimensions",q:"length",b:"lo"},
   {k:"heightAlt",l:"Height, fan on top",g:"Dimensions",q:"length",b:"lo"},
   {k:"ramClear",l:"RAM clearance (stated)",g:"Dimensions",q:"length",b:"hi"},
   {k:"width",l:"Width (with fan)",g:"Dimensions",q:"length",b:"lo"},
@@ -366,7 +366,7 @@ function derive(){
 const DEFAULT = {
   tab:"fans",
   units:{airflow:"m³/h",pressure:"mmH₂O",length:"mm",mass:"g",speed:"rpm",power:"W",current:"A",time:"d",noise:"dB(A)"},
-  layoutV:4, theme:"auto", pics:true, picH:108, imgs:{fans:{},coolers:{}}, roww:270, colw:135, showFilters:true, best:true, deltas:true,
+  layoutV:5, theme:"auto", pics:true, picH:108, imgs:{fans:{},coolers:{}}, roww:230, colw:135, showFilters:true, best:true, deltas:true,
   fans:{pinned:[],ref:null,removed:[],hiddenRows:["current","afArea"],chips:{},ranges:{},q:"",sort:null},
   coolers:{pinned:[],ref:null,removed:[],hiddenRows:["weight"],chips:{status:["Current"]},ranges:{},q:"",sort:{k:"nspr",dir:-1}},
   edits:{fans:{},coolers:{}}
@@ -377,7 +377,8 @@ let SAVED={}; try{ SAVED = JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }cat
 try{ S = Object.assign(structuredClone(DEFAULT), SAVED); }catch(e){ S = structuredClone(DEFAULT); }
 for(const c of ["fans","coolers"]) S[c] = Object.assign(structuredClone(DEFAULT[c]), S[c]||{});
 /* compact defaults (v0.18): judged on what was SAVED, not on the merged state, which always carries DEFAULT.layoutV */
-if((SAVED.layoutV||1)<4){ S.colw=135; S.picH=108; S.roww=270; S.layoutV=4; }
+if((SAVED.layoutV||1)<4){ S.colw=135; S.picH=108; }
+if((SAVED.layoutV||1)<5){ S.roww=230; S.layoutV=5; }
 S.units = Object.assign({}, DEFAULT.units, S.units||{});
 S.edits = Object.assign({fans:{},coolers:{}}, S.edits||{});
 S.imgs = Object.assign({fans:{},coolers:{}}, S.imgs||{});
