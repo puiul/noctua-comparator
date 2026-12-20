@@ -31,3 +31,7 @@ Download `index.html` and open it in a browser. Everything except the pictures w
 ## License
 
 Code: MIT (see `LICENSE`). Product data are factual specifications published by Noctua; pictures are not part of this repository.
+
+## Testing
+
+`python3 tests/check.py` (needs `pip install playwright && playwright install chromium`): loads `index.html` at 1920x1080 and checks for JS errors, truncated row labels, table fit, the price row and a filter. Exits non-zero on failure.
