@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Noctua comparator v0.19</title>
+<title>Noctua comparator v0.20</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>html,html[data-theme=light]{
   --bg:#f6f1ea; --panel:#fffdf9; --ink:#2b211b; --val:#1d1611; --muted:#6f5f52; --line:#e3d8cb;
@@ -165,7 +165,7 @@ td.txt .v,td.txt{font-size:11.5px}
 td.txt .hasnote.nw{font-size:11px}
 th.rh,td.rh{font-size:11.5px}
 .rhunit{font-size:10px}
-tr.grp td{font-size:10px;padding:1px 6px;letter-spacing:.5px}
+tr.grp td{font-size:12.5px;padding:2px 6px;letter-spacing:.5px}
 thead th{padding:4px 6px}
 .pname{font-size:11.5px;line-height:1.2}
 .pmeta{margin:1px 0 2px}
@@ -366,7 +366,7 @@ function derive(){
 const DEFAULT = {
   tab:"fans",
   units:{airflow:"m³/h",pressure:"mmH₂O",length:"mm",mass:"g",speed:"rpm",power:"W",current:"A",time:"d",noise:"dB(A)"},
-  layoutV:3, theme:"auto", pics:true, picH:70, imgs:{fans:{},coolers:{}}, roww:270, colw:110, showFilters:true, best:true, deltas:true,
+  layoutV:4, theme:"auto", pics:true, picH:108, imgs:{fans:{},coolers:{}}, roww:270, colw:135, showFilters:true, best:true, deltas:true,
   fans:{pinned:[],ref:null,removed:[],hiddenRows:["current","afArea"],chips:{},ranges:{},q:"",sort:null},
   coolers:{pinned:[],ref:null,removed:[],hiddenRows:["weight"],chips:{status:["Current"]},ranges:{},q:"",sort:{k:"nspr",dir:-1}},
   edits:{fans:{},coolers:{}}
@@ -377,7 +377,7 @@ let SAVED={}; try{ SAVED = JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }cat
 try{ S = Object.assign(structuredClone(DEFAULT), SAVED); }catch(e){ S = structuredClone(DEFAULT); }
 for(const c of ["fans","coolers"]) S[c] = Object.assign(structuredClone(DEFAULT[c]), S[c]||{});
 /* compact defaults (v0.18): judged on what was SAVED, not on the merged state, which always carries DEFAULT.layoutV */
-if((SAVED.layoutV||1)<3){ S.colw=110; S.picH=70; S.roww=270; S.layoutV=3; }
+if((SAVED.layoutV||1)<4){ S.colw=135; S.picH=108; S.roww=270; S.layoutV=4; }
 S.units = Object.assign({}, DEFAULT.units, S.units||{});
 S.edits = Object.assign({fans:{},coolers:{}}, S.edits||{});
 S.imgs = Object.assign({fans:{},coolers:{}}, S.imgs||{});
