@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Noctua comparator v0.17</title>
+<title>Noctua comparator v0.18</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>html,html[data-theme=light]{
   --bg:#f6f1ea; --panel:#fffdf9; --ink:#2b211b; --val:#1d1611; --muted:#6f5f52; --line:#e3d8cb;
@@ -363,16 +363,18 @@ function derive(){
 const DEFAULT = {
   tab:"fans",
   units:{airflow:"m³/h",pressure:"mmH₂O",length:"mm",mass:"g",speed:"rpm",power:"W",current:"A",time:"d",noise:"dB(A)"},
-  layoutV:2, theme:"auto", pics:true, picH:70, imgs:{fans:{},coolers:{}}, roww:270, colw:110, showFilters:true, best:true, deltas:true,
+  layoutV:3, theme:"auto", pics:true, picH:70, imgs:{fans:{},coolers:{}}, roww:270, colw:110, showFilters:true, best:true, deltas:true,
   fans:{pinned:[],ref:null,removed:[],hiddenRows:["current","afArea"],chips:{},ranges:{},q:"",sort:null},
   coolers:{pinned:[],ref:null,removed:[],hiddenRows:["weight"],chips:{status:["Current"]},ranges:{},q:"",sort:{k:"nspr",dir:-1}},
   edits:{fans:{},coolers:{}}
 };
 const KEY="noctua-comparator-v1";
 let S;
-try{ S = Object.assign(structuredClone(DEFAULT), JSON.parse(localStorage.getItem(KEY)||"{}")); }catch(e){ S = structuredClone(DEFAULT); }
+let SAVED={}; try{ SAVED = JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){}
+try{ S = Object.assign(structuredClone(DEFAULT), SAVED); }catch(e){ S = structuredClone(DEFAULT); }
 for(const c of ["fans","coolers"]) S[c] = Object.assign(structuredClone(DEFAULT[c]), S[c]||{});
-if((S.layoutV||1)<2){ S.colw=110; S.picH=70; S.roww=270; S.layoutV=2; }  /* compact layout defaults from v0.16 */
+/* compact defaults (v0.18): judged on what was SAVED, not on the merged state, which always carries DEFAULT.layoutV */
+if((SAVED.layoutV||1)<3){ S.colw=110; S.picH=70; S.roww=270; S.layoutV=3; }
 S.units = Object.assign({}, DEFAULT.units, S.units||{});
 S.edits = Object.assign({fans:{},coolers:{}}, S.edits||{});
 S.imgs = Object.assign({fans:{},coolers:{}}, S.imgs||{});
