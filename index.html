@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Noctua comparator v0.16</title>
+<title>Noctua comparator v0.17</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>html,html[data-theme=light]{
   --bg:#f6f1ea; --panel:#fffdf9; --ink:#2b211b; --val:#1d1611; --muted:#6f5f52; --line:#e3d8cb;
@@ -176,6 +176,13 @@ tr.picrow td.pic{padding:3px}
 .wrap{max-height:calc(100vh - 92px)}
 td.best .v{font-size:13px}
 .note{margin-top:6px}
+.pname{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+thead th{padding-top:3px;padding-bottom:3px}
+.pbar{display:flex;align-items:center;gap:3px;margin-top:2px;flex-wrap:wrap}
+.pbar .pmeta{margin:0;display:inline-flex;gap:2px}
+.pbar .pbtns{display:inline-flex;gap:2px}
+th.rh{vertical-align:top}
+.resetbtn{margin-left:6px;border-color:var(--bad)!important;color:var(--bad)!important}
 </style>
 </head>
 <body>
@@ -457,11 +464,13 @@ function renderUnits(){
   const used = new Set(DEFS[S.tab].filter(d=>d.q).map(d=>d.q));
   $("units").innerHTML = Object.entries(QTY).filter(([k])=>used.has(k)).map(([k,q])=>
     `<label>${q.label}<select data-q="${k}">${(q.list||Object.keys(q.units)).map(u=>`<option ${S.units[k]===u?"selected":""}>${u}</option>`).join("")}</select></label>`).join("")
-    + `<button class="themebtn" id="themeBtn" title="Theme: auto follows your OS">${{auto:"Theme: auto",light:"Theme: light",dark:"Theme: dark"}[S.theme]}</button><button class="btn small" id="defBtn" title="Default units: m³/h, mmH₂O, mm, g, rpm, W, A, d">Default</button><button class="btn small" id="siBtn" title="Set all to SI base units">SI</button><button class="btn small" id="impBtn" title="Imperial / US">US</button>`;
+    + `<button class="themebtn" id="themeBtn" title="Theme: auto follows your OS">${{auto:"Theme: auto",light:"Theme: light",dark:"Theme: dark"}[S.theme]}</button><button class="btn small" id="defBtn" title="Default units: m³/h, mmH₂O, mm, g, rpm, W, A, d">Default</button><button class="btn small" id="siBtn" title="Set all to SI base units">SI</button><button class="btn small" id="impBtn" title="Imperial / US">US</button><button class="btn small resetbtn" id="resetAll" title="Everything back to defaults: units, theme (auto), filters, rows, pins, reference, removed columns, sort, widths, pictures, edited values">Full reset</button>`;
   $("units").querySelectorAll("select").forEach(s=>s.onchange=()=>{S.units[s.dataset.q]=s.value; render();});
   $("themeBtn").onclick=()=>{S.theme={auto:"light",light:"dark",dark:"auto"}[S.theme]; render();};
   $("defBtn").onclick=()=>{S.units=Object.assign({},DEFAULT.units); render();};
   $("siBtn").onclick=()=>{Object.assign(S.units,{airflow:"m³/s",pressure:"Pa",length:"m",mass:"kg",speed:"rad/s",power:"W",current:"A",time:"h"}); render();};
+  $("resetAll").onclick=()=>{ if(confirm("Full reset: units, theme (auto), filters, rows shown, pins, reference, removed columns, sort, widths, your pictures and edited values all go back to defaults. Continue?")){
+      try{ localStorage.removeItem(KEY); }catch(e){} S=structuredClone(DEFAULT); render(); } };
   $("impBtn").onclick=()=>{Object.assign(S.units,{airflow:"CFM",pressure:"inH₂O",length:"in",mass:"oz",speed:"rpm",power:"W",current:"A",time:"h"}); render();};
 }
 function renderFilters(){
@@ -539,8 +548,7 @@ function renderToolbar(){
       ${removed.length? removed.map(p=>`<div><span>${esc(p.name)}</span><button class="btn small" data-restore="${p.id}">Re-add</button></div>`).join("") + `<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><button class="btn small" id="restoreAll">Re-add all</button></div>` : `<div class="count">Nothing removed. Use × on a column header.</div>`}
     </div></details>
     <button class="btn" id="csv">Export CSV</button>
-    <button class="btn" id="resetEd" title="Discard values you edited by double-clicking cells">Reset edits (${Object.keys(S.edits[cat]).length})</button>
-    <button class="btn" id="resetAll" title="Everything back to defaults: units, theme (auto), filters, rows, pins, reference, removed columns, sort, widths, pictures, edited values">Full reset</button>`;
+    <button class="btn" id="resetEd" title="Discard values you edited by double-clicking cells">Reset edits (${Object.keys(S.edits[cat]).length})</button>`;
   $("tf").onclick=()=>{S.showFilters=!S.showFilters; render();};
   $("sortk").onchange=e=>{st.sort = e.target.value? {k:e.target.value,dir:(st.sort&&st.sort.dir)||-1}:null; render();};
   $("sortd").onclick=()=>{ if(st.sort){st.sort.dir*=-1; render();} };
@@ -553,8 +561,6 @@ function renderToolbar(){
   const ra=$("restoreAll"); if(ra) ra.onclick=()=>{st.removed=[]; render();};
   $("csv").onclick=exportCSV;
   $("resetEd").onclick=()=>{ if(confirm("Discard all edited values in this tab?")){S.edits[cat]={}; render();} };
-  $("resetAll").onclick=()=>{ if(confirm("Full reset: units, theme (auto), filters, rows shown, pins, reference, removed columns, sort, widths, your pictures and edited values all go back to defaults. Continue?")){
-      try{ localStorage.removeItem(KEY); }catch(e){} S=structuredClone(DEFAULT); render(); } };
 }
 function renderTable(){
   const cat=S.tab, st=S[cat], {pinned,rest}=columns(), cols=[...pinned,...rest];
@@ -566,9 +572,9 @@ function renderTable(){
     const isPin = i<pinned.length, isRef = ref && p.id===ref.id;
     const src = String(eff(p,"src")||""), mem = src==="memory";
     h += `<th class="${isPin?"pin":""} ${isRef?"ref":""}" style="${isPin?pinLeft(i):""}">
-      <div class="pname"><a href="${p.url}" target="_blank" rel="noopener">${esc(p.name)}</a></div>
-      <div class="pmeta">${mem?'<span class="badge b-mem">unverified</span>':`<span class="badge b-ver" title="checked against noctua.at on ${esc(eff(p,"verified")||"")}">✓ noctua.at</span>`}${/Discontinued/.test(p.status)?'<span class="badge b-disc">disc.</span>':""}${isPin && !passes(cat,p)?'<span class="badge b-filt">fails filter</span>':""}</div>
-      <div class="pbtns"><button class="btn small ${isPin?"on":""}" data-pin="${p.id}" title="Pin column to the left">${isPin?"Unpin":"Pin"}</button><button class="btn small ${isRef?"on":""}" data-ref="${p.id}" title="Compare others against this">Ref</button><button class="btn small" data-rm="${p.id}" title="Remove column">×</button></div></th>`;
+      <div class="pname" title="${esc(p.name)}"><a href="${p.url}" target="_blank" rel="noopener">${esc(p.name)}</a></div>
+      <div class="pbar"><span class="pmeta">${mem?'<span class="badge b-mem">unverified</span>':`<span class="badge b-ver" title="✓ checked against noctua.at on ${esc(eff(p,"verified")||"")}">✓</span>`}${/Discontinued/.test(p.status)?'<span class="badge b-disc">disc.</span>':""}${isPin && !passes(cat,p)?'<span class="badge b-filt">fails filter</span>':""}</span>
+      <div class="pbtns"><button class="btn small ${isPin?"on":""}" data-pin="${p.id}" title="Pin column to the left">${isPin?"Unpin":"Pin"}</button><button class="btn small ${isRef?"on":""}" data-ref="${p.id}" title="Compare others against this">Ref</button><button class="btn small" data-rm="${p.id}" title="Remove column">×</button></div></div></th>`;
   });
   h += `</tr></thead><tbody>`;
   if(S.pics){
