@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Noctua comparator v0.32</title>
+<title>Noctua comparator v0.33</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236b4430'/%3E%3Crect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23d9c3a5' stroke-width='2'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial%2CHelvetica%2Csans-serif' font-weight='700' font-size='28' fill='%23f3e3cc' letter-spacing='-1'%3ENC%3C/text%3E%3C/svg%3E">
 <style>html,html[data-theme=light]{
@@ -78,6 +78,7 @@ td.txt .hasnote.nw{white-space:nowrap;font-size:12px}
 #tip{position:fixed;z-index:300;max-width:360px;background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:8px;padding:8px 11px;font-size:12.5px;line-height:1.45;box-shadow:0 8px 24px var(--shadow);pointer-events:none;display:none;text-align:left;font-weight:400}
 #tip.on{display:block}
 .hint{font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:6px}
+.chip.off{opacity:.35;cursor:default;pointer-events:none;border-style:dashed}
 .chip.on{background:var(--brown);color:var(--onacc);border-color:var(--brown)}
 .range{display:grid;grid-template-columns:1fr 1fr 44px;margin-bottom:6px!important;gap:4px;align-items:center;margin:3px 0}
 .range>span{font-size:12px;grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
@@ -446,10 +447,11 @@ function activeFilters(cat){
   for(const k in (st.ignoreBlank||{})) if(st.ignoreBlank[k]) n++;
   return n;
 }
-function passes(cat,p){
+function passes(cat,p,skip){
   const st=S[cat], q=st.q.trim().toLowerCase();
   if(q && !(p.name.toLowerCase().includes(q) || String(eff(p,"fans")||"").toLowerCase().includes(q) || String(eff(p,"line")||"").toLowerCase().includes(q))) return false;
   for(const [k] of FILTERS[cat].chips){
+    if(k===skip) continue;
     const v = eff(p,k), vs = Array.isArray(v)? v.map(String) : (v==null||v===""? [] : [String(v)]);
     if(!vs.length && (st.ignoreBlank||{})[k]) continue;
     const not = (st.chipsNot||{})[k];
@@ -467,6 +469,26 @@ function passes(cat,p){
     if(r.not ? inside : !inside) return false;
   }
   return true;
+}
+
+/* Chip availability: a chip is enabled if some product in view would carry it, where "in view" =
+   not removed and either pinned or passing every filter EXCEPT this chip's own group (so OR-ing
+   within a group still works). Active chips (include / NOT) always stay clickable. */
+function updateChipStates(){
+  const cat=S.tab, st=S[cat];
+  const pool=DATA[cat].filter(p=>!st.removed.includes(p.id));
+  const avail={};
+  for(const [k] of FILTERS[cat].chips){
+    const set=new Set();
+    for(const p of pool){ if(!st.pinned.includes(p.id) && !passes(cat,p,k)) continue;
+      const v=eff(p,k); (Array.isArray(v)?v:(v==null||v===""?[]:[v])).forEach(x=>set.add(String(x))); }
+    avail[k]=set;
+  }
+  $("filters").querySelectorAll(".chip").forEach(c=>{
+    const live=c.classList.contains("on")||c.classList.contains("not")||avail[c.dataset.k].has(c.dataset.v);
+    c.classList.toggle("off",!live);
+    c.title = live ? "click: include · 2nd click: exclude (NOT) · 3rd click: clear" : "No product in view has this value (other filters, removed columns)";
+  });
 }
 
 /* ---------- Render ---------- */
@@ -521,7 +543,8 @@ function renderFilters(){
   h += `<h3>Rows shown</h3><div class="rowlist">` + DEFS[cat].map(d=>`<label><input type="checkbox" data-row="${d.k}" ${hidden.includes(d.k)?"":"checked"}>${d.l}</label>`).join("") + `</div>
     <div style="margin-top:6px;display:flex;gap:4px"><button class="btn small" id="rowsAll">All</button><button class="btn small" id="rowsNone">None</button></div>`;
   $("filters").innerHTML=h;
-  const qi=$("q"); qi.oninput=()=>{st.q=qi.value; renderTable(); renderToolbar(); save();};
+  updateChipStates();
+  const qi=$("q"); qi.oninput=()=>{st.q=qi.value; renderTable(); renderToolbar(); updateChipStates(); save();};
   $("filters").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
     const k=c.dataset.k, raw=c.dataset.v, val=isNaN(+raw)?raw:+raw;
     st.chipsNot=st.chipsNot||{};

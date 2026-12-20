@@ -54,6 +54,18 @@ async def main():
         n = len(await pg.eval_on_selector_all("thead .pname", "e=>e"))
         check(0 < n < all_n, f"coolers: price <= 60 filter leaves {n} of {all_n}")
 
+        # greyed chips: with Type = AIO included, Fan size 92 mm (no AIO has it) is disabled,
+        # other Type chips stay enabled (OR within a group), and a greyed chip ignores clicks
+        await pg.click(".clrAll")
+        await pg.click('.chip[data-k="type"][data-v="AIO"]')
+        off = await pg.evaluate("""(()=>{const c=document.querySelector('.chip[data-k="fanSize"][data-v="92"]');return c&&c.classList.contains('off')})()""")
+        check(off, "coolers: Type=AIO greys out Fan size 92 mm")
+        same = await pg.evaluate("""[...document.querySelectorAll('.chip[data-k="type"]')].filter(c=>c.classList.contains('off')).length""")
+        check(same == 0, f"coolers: no Type chip greyed by its own group ({same})")
+        await pg.click(".clrAll")
+        live = await pg.evaluate("document.querySelectorAll('#filters .chip.off').length")
+        check(live == 0, f"coolers: no chip greyed with all filters cleared ({live})")
+
         check(not errs, f"no JS errors {errs if errs else ''}")
         await b.close()
     print(f"\n{len(fails)} failure(s)")
